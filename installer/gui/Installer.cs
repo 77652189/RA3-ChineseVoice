@@ -574,6 +574,14 @@ namespace CNVoiceInstaller
                 var set = FpsSetting(g);
                 r.Add(new Check(0, "高帧率补丁已安装", "SAGE-Unlocked，" + (set.HasValue ? "设为 " + set + " 帧" : "没有读到帧率设置") + "（不会超过显示器刷新率；在 Data\\SAGEUnlocked.ini 里改，填 15 的倍数）"
                                 + (File.Exists(Path.Combine(data, FpsMark)) ? "。" : "。这是你自己装的，本 MOD 不会动它。")));
+                // 1.9.5 及更早的原版插件让游戏逻辑跟着帧率走，联机会不同步；修好的版本在日志的 sites 行里有 logicrate
+                var ours = Path.Combine(Root, "fps", "CnCFpsUnlocker.dll");
+                var log = Path.Combine(data, "SAGEUnlocked.log");
+                bool fixedDll = (File.Exists(ours) && Sha1(ours) == Sha1(Path.Combine(data, "CnCFpsUnlocker.dll")))
+                                || (File.Exists(log) && File.ReadAllText(log, Latin1).Contains("| logicrate "));
+                if (!fixedDll)
+                    r.Add(new Check(1, "高帧率补丁可能是旧版", "旧版会让联机不同步（双方帧率设置不同、或对方没装插件时）。"
+                                    + "重新运行本安装程序、勾选“高帧率”再点“安装 / 更新”，就会换成本 MOD 附带的修复版。"));
             }
             return r;
         }
@@ -890,7 +898,7 @@ namespace CNVoiceInstaller
             { "mission",   new[] { "剧情对白",         "任务对话、单位介绍、教学关" } },
             { "movie",     new[] { "过场视频配音",     "过场动画、简报、视频通话" } },
             { "text",      new[] { "简体中文文字",     "界面、说明、字幕改为简体" } },
-            { "fps",       new[] { "高帧率 120 帧",    "SAGE-Unlocked 插件，画面更流畅" } },
+            { "fps",       new[] { "高帧率 120 帧",    "画面更流畅，已修好联机不同步" } },
         };
 
         const string Xaml = @"

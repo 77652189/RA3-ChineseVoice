@@ -17,7 +17,7 @@
 - 战役任务对白、单位介绍旁白、教学关讲解
 - 剧情过场、任务简报、视频通话、遭遇战 AI 指挥官视频
 - 简体中文界面和字幕（字幕与配音逐句对应）
-- 可选：高帧率 120 帧（附带 [SAGE-Unlocked](https://github.com/TheeHorse/SAGE-Unlocked) {FPS_VERSION}，GPL-3.0，原样附带）
+- 可选：高帧率 120 帧（附带 [SAGE-Unlocked](https://github.com/TheeHorse/SAGE-Unlocked) {FPS_VERSION}，GPL-3.0，附带的版本修好了联机不同步，[修改后的源代码]({FPS_SOURCE})）
 
 ### 安装
 解压后运行「{SETUP_EXE}」，勾选内容后点“安装 / 更新”。不改版本号，联机选 1.12 / 1.13 不受影响；随时可以全部卸载，原文件有备份。

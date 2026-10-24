@@ -60,12 +60,16 @@ TEXT_NAME = '简体中文文字（界面、字幕）'
 # movie component: whole .snd files of EnglishMovieAudio.big with the dialogue re-dubbed (no core)
 MOVIE = 'movie'
 MOVIE_NAME = '过场视频（剧情、简报、通话）'
-# optional frame-rate unlock: SAGE-Unlocked (GPL-3.0, https://github.com/TheeHorse/SAGE-Unlocked), redistributed unmodified
+# optional frame-rate unlock: SAGE-Unlocked (GPL-3.0, https://github.com/TheeHorse/SAGE-Unlocked), redistributed with one
+# fix of ours (game logic kept at the stock tick rate, otherwise online games go out of sync), sent upstream as PR #35;
+# CnCFpsUnlocker.dll is built from FPS_SOURCE, the other files are the release's own
 FPS = 'fps'
 FPS_NAME = '高帧率 120 帧（SAGE-Unlocked）'
 FPS_DIR = os.path.join(ROOT, 'third_party', 'sage-unlocked')
 FPS_VERSION = 'v1.9.5'
 FPS_FILES = ('d3d9.dll', 'CnCFpsUnlocker.dll', 'SAGEUnlocked.ini')
+FPS_SOURCE = 'https://github.com/77652189/SAGE-Unlocked/commit/b3bde989bd0c367c476de708a5a87e8055fdf959'
+FPS_PR = 'https://github.com/TheeHorse/SAGE-Unlocked/pull/35'
 
 
 TERM_MAP = os.path.join(ROOT, 'work', 'terms', 'term_map.json')
@@ -584,7 +588,9 @@ def cmd_release(args):
         _, patch = find_patch(args.from_patch)
         verify_dist_matches_patch(patch)
         MOD_VERSION = patch['version']
-        RELEASE_NAME = f'红警3中文配音MOD_v{MOD_VERSION}'
+    if args.version:
+        MOD_VERSION = args.version   # e.g. only the installer or the bundled plugin changed since the patch
+    RELEASE_NAME = f'红警3中文配音MOD_v{MOD_VERSION}'
     require_full_build()
     import hashlib
     sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -629,8 +635,11 @@ def cmd_release(args):
             shutil.copyfile(os.path.join(FPS_DIR, f), os.path.join(rel, 'files', FPS, f))
         with open(os.path.join(rel, 'files', FPS, '来源说明.txt'), 'w', encoding='utf-8-sig', newline='\r\n') as f:
             f.write(f'帧率解锁插件 SAGE-Unlocked {FPS_VERSION}，作者 TheeHorse，以 GPL-3.0 发布（许可证见 LICENSE.txt）。\n'
-                    '本 MOD 原样附带、未作修改。源代码：https://github.com/TheeHorse/SAGE-Unlocked\n'
-                    f'（对应版本：https://github.com/TheeHorse/SAGE-Unlocked/releases/tag/{FPS_VERSION}）\n')
+                    f'原版：https://github.com/TheeHorse/SAGE-Unlocked/releases/tag/{FPS_VERSION}\n'
+                    '本 MOD 附带的 CnCFpsUnlocker.dll 在原版基础上加了一处修复：游戏逻辑不再跟着帧率设置变化\n'
+                    '（原版会让帧率设置不同、或一方没装插件的联机对局不同步）。其余文件与原版相同。\n'
+                    f'修改后的源代码：{FPS_SOURCE}\n'
+                    f'已提交给原作者：{FPS_PR}\n')
         json.dump(pkg, open(os.path.join(rel, 'files', 'package.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         # PowerShell 5.1 needs a BOM to read UTF-8 scripts; .bat files stay ASCII
         with open(os.path.join(inst, 'installer.ps1'), encoding='utf-8') as f:
@@ -796,7 +805,7 @@ def write_publish_copy(sizes, exe_sha):
     def human(n):
         return f'{n / 1e9:.1f} GB' if n >= 1e9 else f'{n / 1e6:.0f} MB'
     fill = {'{VERSION}': MOD_VERSION, '{SETUP_EXE}': SETUP_EXE, '{SETUP_SHA256}': exe_sha, '{REPO}': REPO_URL,
-            '{FPS_VERSION}': FPS_VERSION}
+            '{FPS_VERSION}': FPS_VERSION, '{FPS_SOURCE}': FPS_SOURCE}
     fill.update({'{SIZE_' + e + '}': human(n) for e, n in sizes.items()})
     for name in sorted(os.listdir(PUBLISH_DIR)):
         with open(os.path.join(PUBLISH_DIR, name), encoding='utf-8') as f:
@@ -837,6 +846,7 @@ def main():
     r = sub.add_parser('release')
     r.add_argument('--from-patch', metavar='BUILD',
                    help='package = base release + the patch with this build (keeps its build, version and base)')
+    r.add_argument('--version', help="version shown to players (default: the patch's, or MOD_VERSION)")
     r.set_defaults(fn=cmd_release)
     pa = sub.add_parser('patch', help='update patch against a release build (releases/<build>.json)')
     pa.add_argument('--base', required=True, nargs='+',

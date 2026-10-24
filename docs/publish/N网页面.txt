@@ -75,7 +75,7 @@ B 站（P1 功能演示，P2 实机演示）：[url=https://www.bilibili.com/vid
 [*]制作过程长文 / Making-of (Chinese)：小黑盒「我用AI给红警3配了一万句普通话：从拆包到安装器全过程」
 [*]IndexTTS2（配音 / TTS）、Whisper（听写 / ASR）、Demucs（人声分离 / vocal separation）、vgmstream（音频格式参考）、OpenCC（繁简转换）
 [*]思源黑体 Source Han Sans（SIL Open Font License，许可证随包附带）
-[*]SAGE-Unlocked by TheeHorse（GPL-3.0，原样附带）：[url=https://github.com/TheeHorse/SAGE-Unlocked]https://github.com/TheeHorse/SAGE-Unlocked[/url]
+[*]SAGE-Unlocked by TheeHorse（GPL-3.0，附带的版本加了联机不同步修复 / bundled with an online-desync fix, source: {FPS_SOURCE}）：[url=https://github.com/TheeHorse/SAGE-Unlocked]https://github.com/TheeHorse/SAGE-Unlocked[/url]
 [/list]
 
 ======== 上传时的其他选项（建议）========
