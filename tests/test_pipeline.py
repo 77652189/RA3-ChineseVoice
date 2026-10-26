@@ -409,6 +409,19 @@ def test_one_release_carries_a_patch_for_each_base():
         assert m.earlier_patch_entries('C', 'g') == {'CNVoice_eva.big': {'b'}}
 
 
+def test_eaxa_block_start_has_no_click():
+    """The PCM frame that opens every block carries the prediction history for the next frame; it must be the
+    frame's last two samples (as EA writes it), not 0, or each block's first ADPCM frame decodes from the wrong
+    history: a click in every block while someone talks (the 'electric' crackle in the dubbed movies)."""
+    from ra3voice import eaxa
+    t = np.arange(2016) / 48000
+    for amp, hz in ((20000, 440), (8000, 180), (30000, 2500)):
+        x = np.round(amp * np.sin(2 * np.pi * hz * t + 0.3)).astype(np.int64)
+        for area in (eaxa.encode_channel_area(x), eaxa.encode_channel_areas([x])[0]):
+            y, _ = eaxa.decode_channel_area(area, len(x))
+            assert np.abs(y.astype(np.int64) - x).max() < amp * 0.05
+
+
 def test_batched_eaxa_encoder_matches_the_reference():
     """encode_channel_areas (all blocks at once) must give the same bytes as encode_channel_area block by block,
     for odd lengths, a single frame, loud noise and tones."""

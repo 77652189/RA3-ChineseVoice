@@ -114,8 +114,9 @@ def encode_channel_area(pcm):
     x[:n] = pcm
     out = bytearray()
     first = x[:FRAME_SAMPLES]
-    out += b'\xEE' + struct.pack('>hh', 0, 0) + struct.pack(f'>{FRAME_SAMPLES}h', *first.tolist())
     h1, h2 = int(first[-1]), int(first[-2])
+    # the decoder takes the next frame's history from this header (EA writes the frame's last two samples)
+    out += b'\xEE' + struct.pack('>hh', h1, h2) + struct.pack(f'>{FRAME_SAMPLES}h', *first.tolist())
     ks, codes = np.meshgrid(np.arange(4), np.arange(13), indexing='ij')
     ks, codes = ks.ravel(), codes.ravel()
     c1, c2 = COEF1[ks], COEF2[ks]
@@ -167,7 +168,8 @@ def encode_channel_areas(pieces):
             x = np.zeros((g, max(nf, 1) * FRAME_SAMPLES), dtype=np.int64)
             for r, i in enumerate(rows):
                 x[r, :len(pieces[i])] = pieces[i]
-            heads = [bytearray(b'\xEE' + struct.pack('>hh', 0, 0) + struct.pack(f'>{FRAME_SAMPLES}h', *x[r, :FRAME_SAMPLES].tolist()))
+            heads = [bytearray(b'\xEE' + struct.pack('>hh', int(x[r, FRAME_SAMPLES - 1]), int(x[r, FRAME_SAMPLES - 2]))
+                               + struct.pack(f'>{FRAME_SAMPLES}h', *x[r, :FRAME_SAMPLES].tolist()))
                      for r in range(g)]
             h1 = x[:, FRAME_SAMPLES - 1].copy()
             h2 = x[:, FRAME_SAMPLES - 2].copy()

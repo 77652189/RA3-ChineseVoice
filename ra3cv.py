@@ -61,14 +61,15 @@ TEXT_NAME = '简体中文文字（界面、字幕）'
 MOVIE = 'movie'
 MOVIE_NAME = '过场视频（剧情、简报、通话）'
 # optional frame-rate unlock: SAGE-Unlocked (GPL-3.0, https://github.com/TheeHorse/SAGE-Unlocked), redistributed with one
-# fix of ours (game logic kept at the stock tick rate, otherwise online games go out of sync), sent upstream as PR #35;
-# CnCFpsUnlocker.dll is built from FPS_SOURCE, the other files are the release's own
+# fix of ours (game logic kept at the stock tick rate, otherwise online games go out of sync), sent upstream as PR #35,
+# plus the effect / interpolation fixes of the 1.9.6 beta (branch sweep-fixes); CnCFpsUnlocker.dll is built from
+# FPS_SOURCE (logs as 1.9.5-cnvoice), the other files are the release's own
 FPS = 'fps'
 FPS_NAME = '高帧率 120 帧（SAGE-Unlocked）'
 FPS_DIR = os.path.join(ROOT, 'third_party', 'sage-unlocked')
 FPS_VERSION = 'v1.9.5'
 FPS_FILES = ('d3d9.dll', 'CnCFpsUnlocker.dll', 'SAGEUnlocked.ini')
-FPS_SOURCE = 'https://github.com/77652189/SAGE-Unlocked/commit/b3bde989bd0c367c476de708a5a87e8055fdf959'
+FPS_SOURCE = 'https://github.com/77652189/SAGE-Unlocked/commit/74cc48fe56625cf3e13bd77dda8733e334b77669'
 FPS_PR = 'https://github.com/TheeHorse/SAGE-Unlocked/pull/35'
 
 
@@ -637,7 +638,8 @@ def cmd_release(args):
             f.write(f'帧率解锁插件 SAGE-Unlocked {FPS_VERSION}，作者 TheeHorse，以 GPL-3.0 发布（许可证见 LICENSE.txt）。\n'
                     f'原版：https://github.com/TheeHorse/SAGE-Unlocked/releases/tag/{FPS_VERSION}\n'
                     '本 MOD 附带的 CnCFpsUnlocker.dll 在原版基础上加了一处修复：游戏逻辑不再跟着帧率设置变化\n'
-                    '（原版会让帧率设置不同、或一方没装插件的联机对局不同步）。其余文件与原版相同。\n'
+                    '（原版会让帧率设置不同、或一方没装插件的联机对局不同步），并带上了作者 1.9.6 测试版里\n'
+                    '特效计时、发光闪烁和单位动作平滑的修复（日志里显示为 1.9.5-cnvoice）。其余文件与原版相同。\n'
                     f'修改后的源代码：{FPS_SOURCE}\n'
                     f'已提交给原作者：{FPS_PR}\n')
         json.dump(pkg, open(os.path.join(rel, 'files', 'package.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
