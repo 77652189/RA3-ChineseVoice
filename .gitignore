@@ -36,6 +36,10 @@
 !/work/live/faq.json
 !/work/live/danmaku_bench.json
 !/work/live/blocklist.json
+!/work/voice_design/
+/work/voice_design/*
+!/work/voice_design/pilot.json
+!/work/voice_design/chosen.json
 !/work/speakers/ref_override_mission.json
 # game footage stays out of the repo
 /docs/article/img/fig1_cover.png

@@ -54,6 +54,14 @@
 - 配音线接下来的主要工作：给原创角色（战役线的新剧情人物）配音，**不能依赖现有素材**，也就是不拿原版演员的录音当音色参考。
 - 直播工具已收编（见下一节），但要等所有战役开发完才用得上，暂不投入。
 
+## 原创角色配音：流程已定（2026-10-27 试点）
+- **流程**：Qwen3-TTS VoiceDesign 按文字描述造音色（每角色 4 个候选，`--takes`）→ 用户在挑选页定一个 → 用这段造出来的参考音配台词。整条链不用任何人的录音。工具 `tools/voice_design.py`（用法在文件头），角色描述和台词 `work/voice_design/pilot.json`，选中的音色 `work/voice_design/chosen.json`。
+- **配台词默认走 IndexTTS2**（造出来的参考音当 `spk_audio_prompt` 和 `emo_audio_prompt`，`emo_alpha` 0.6，台词过 `dub.tts_text` 的多音字表），**黑尔例外走 Qwen3-TTS Base 克隆**（`create_voice_clone_prompt` 用参考音 + 参考句，ICL 模式）。
+- 盲测（试点 3 个角色 × 5 句，每句 3 遍，Whisper CER + 停顿 + 离参考音的音高挑一遍）：「更像这个人物」IndexTTS2 10 : Qwen3 5，「语速更合适」9 : 2（平 4）。守陵老将 Qwen3 把语速从参考音的 2.7 字/秒拉到 3.7，"缓慢庄重"没了，IndexTTS2 保住 2.8；情报官 IndexTTS2 4 : 1；黑尔人设 Qwen3 4 : 1（更像发布会腔），语速 IndexTTS2 3 : 1，两条路线都比参考音快（4.2～4.3 对 3.6 字/秒）。
+- 坑：IndexTTS2 偶尔生成"Whisper 听写全对、但几乎没有浊音"的一遍（气声或破音，黑尔第 3 句 3 遍里有 2 遍）；只按 CER 挑会挑到它，所以挑选时加了离参考音音高的罚分（`PITCH_PENALTY`），浊音帧不到 20% 当差一个八度。
+- 环境：`third_party/qwen3-tts/.venv`（Python 3.12.15 用完整路径建：uv 的 3.12 次版本链接坏了；torch 2.7.1 cu128，qwen-tts，无 flash-attn，用 sdpa），模型在 `third_party/qwen3-tts/models/`（VoiceDesign、Base 1.7B 各 4.3 GB，另有一份用不上的 Tokenizer-12Hz 651 MB：模型目录自带 speech_tokenizer）。缺 SoX 的警告无害（只有 25Hz 分词器用）。生成的 html 页要用系统浏览器打开（内置预览把页面转成快照，旁边的 mp3 加载不到）。
+- 试点台词是自拟的试听句，不是正式剧本；情报官的性别是试点假设。等战役线给出正式角色表和台词再批量配。
+
 ## 直播工具（2026-10-18 做，2026-10-26 收编进仓库，暂不投入）
 - 来源：已归档会话「红色警戒3直播」（local_053557f3）。用途：B 站直播间 21933606（直播姬推流）里，用帝国 EVA 音色把弹幕播报出来。
 - 流程：`tools/live_danmaku.py` 收弹幕 → `work/live/faq.json` 13 条关键词常见问题，命中就播 `work/live/tts_preview/<id>.wav` → 没命中的每 20 秒一批送 DeepSeek（`tools/live_digest.py`，deepseek-flash 非思考，密钥在 .env）分成问题 / 闲聊 / 垃圾 → `tools/live_queue.py` 排队（常见问题 > 新问题 > 气氛；同题冷却 180/240 秒；排队超 90 秒丢弃）→ `tools/live_tts_server.py`（IndexTTS venv，127.0.0.1:8788，走 throttle）实时合成 → `tools/live_play.py` 播到 Voicemeeter AUX Input，直播姬采集。一键入口 `start_live.bat` → `tools/live_launch.py`（先拉起合成服务、放"系统已就绪"确认线路，再进房间），桌面快捷方式「红警3直播播报.lnk」。辅助：`tools/live_play_server.py`（8787 试听页）、`tools/live_tts.py faq [id…]`（离线合成常见回答）。`work/live/cover_*.png` 是 3 张直播封面草稿。
