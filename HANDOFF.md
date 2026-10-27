@@ -1,36 +1,20 @@
-# 交接：第二阶段收尾
+# 交接：配音线
 
 状态与路线以 `docs/phase2_scope.md` 为准。
 
-## 当前切片
-2026-10-13 v1.0 已发布：B 站 BV1tGpr6REsK（审核中，P1 功能演示 / P2 实机演示）、小黑盒 https://www.xiaoheihe.cn/app/bbs/link/193661933 、百度网盘 + GitHub v1.0 Release（三个安装包 + SHA256SUMS + 空 manifest）。两个游戏装着 build 20261013-1101。
-- 待办：收集评论里的问题，用 `ra3cv.py patch --base 20261013-1101` 出补丁，发到新的 GitHub Release（标 latest）。
-- 2026-10-14：v1.0.1 已发布（GitHub Release v1.0.1 = 补丁 `patches/20261014-0037/` 全部文件 + 三个完整包 RA3-CNVoice-v1.0.1-*.zip）。补配 34 句坠机/坠落/娜塔莎喊话 + 磁爆坦克 2 句选中语音。完整包用 `ra3cv.py release --from-patch 20261014-0037` 打出：build 20261014-0037、base 仍是 20261013-1101，所以**下一个补丁照样 `--base 20261013-1101`**，装 1.0 的和装 1.0.1 完整包的都能收到。网盘文件夹（夸克 https://pan.quark.cn/s/61c5ce2c6548 、百度）由用户替换成 1.0.1 包，链接不变。
-- N 网页面：https://www.nexusmods.com/commandandconquerredalert3/mods/16 （1.0.1 完整版一个文件）。
-- 打包工具两处隐患已修（2026-10-15，带测试）：`cmd_patch` 会重新带上同一 base 下以前补丁动过的条目，dist 里少了以前发过的文件直接报错；`verify_dist_matches_patch` 检查全部组件「相对 base 的改动 ⊆ 补丁条目」。原记录如下：
-  1. `cmd_patch` 只收"和 1101 不同"的条目。1.0.2 若把 0037 改过的条目改回原样、或删掉 0037 新增的条目，装 1.0.1 完整包的玩家组件包里还是 0037 的音频，长度表却换成 1.0.2 的，会出现截断或无声。改法：同一 base 下以前补丁动过的条目一律收进新补丁；删除条目补丁表达不了，直接报错。
-  2. `verify_dist_matches_patch` 只查了"补丁里的条目 dist 里一样"，要改成"dist 相对 1101 的改动集合正好等于补丁条目集合"，eva/mission/text 也要查。
-- 安装器修复（2026-10-14，代码已改、已测，**还没进已发的安装包**，随下一次完整包发出）：在线更新后用新版安装器做故障诊断不再误报"文件不完整"；旧标记缺 base 时回退到它自己的 build；连接 15 秒 / 读取 30 秒超时，失败提示去网盘下完整包；"检查更新"不能重复点。
-- 画质探索（2026-10-14，已结束，不做进产品）：AI 放大贴图 2 倍在正常视距下看不出区别；社区 PBR 着色器（NordLicht，ModDB v3.1，MIT）在 1.13 上能用，但观感提升有限，用户决定不再投入。留给以后的经验：
-  - `-modConfig` 的 skudef 必须命名为 `名字_版本号.skudef`（如 `X_1.0.skudef`），否则任何 mod 都会在启动时崩溃（MSVCR80 0xc000000d）。
-  - 用 SDK 做"同 id 覆盖"的 mod.manifest 不生效；在 mod 的 BIG 里放整份替换的 `data\static.*`（把资源拼进原版 static 流、改条目长度、保留校验值）能生效。之前"战役关卡写死"的结论因此存疑，CampProbe 的数据很可能根本没被读到。
-  - EA 官方 mod 资料（github.com/electronicarts/CnC_Modding_Support，GPL v3 附加条款）有红警3 / 起义时刻的着色器源码，以及可能更新过的 Xml / Schemas。用 2010 版 fxc 编译要修两处：空宏参数、`lit()` 的 float4 参数。
-  - 1.13 是 Steam 官方补丁（`Data\RA3_1.13.game`），用 mod 启动时跑的就是它。
-- 画质（续，2026-10-14 晚）：
-  - 后期增强（深度图做 SSAO + 锐化 + 调色）：引擎每帧有线性深度图 `WW3D.DepthTexture`，改 `PostFX_LookupTable.fx` 能读到；调色、锐化无瑕疵，SSAO 单 pass 有颗粒和斑块，没调完。测试 mod 在 `文档\Red Alert 3\Mods\CNVPic*`。mod 名（版本号前）最多 15 个字符、不能带下划线。
-  - RTX Remix：自写 d3d9 中间层（现在在 [RA3-CampaignLab](https://github.com/77652189/RA3-CampaignLab) 的 `experimental/rtx-remix/`，说明见其 README）已能让 Remix 光追单位和建筑，光影正确；地形、水面、贴错图（发青）、对局界面缺失、残影未解决。Remix 自带的地形烘焙还原不了红警3 在着色器里做的三层图集混合，要走得自己烘一张俯视图。游戏每轮测完都已恢复（原 d3d9.dll sha 646e70e3…）。
-  - 讨论过的路线和结论：换引擎完整重写最贵（要重做模拟层）；只做战役能去掉联机但仍重；最划算的架构是"保留原版模拟、只换表现层"（中间层就是这条边界）。用户倾向 PVE 战役内容。
-- 明天待选（用户今天到此为止）：
-  1. 战役扩展验证：用"整包顶替 static/资源流"的办法重测能否加新关卡或替换某关内容（CampProbe 的 mod.manifest 很可能没被读）。这是战役路线成立的前提。
-  2. 视频通话式过场样片：虚构人物 + 我们的配音 + Wan2.2-S2V（Apache 2.0）。MiniMax H3 不能用：许可证排除美国（用户在美国）且禁止冒用他人形象。新剧情不用原演员的脸和声音说新台词。下载模型、占用 GPU 前都要先问。
-  3. 1.0.2（先修打包工具两处隐患）。
-- 小黑盒置顶评论：不带网址的"去 N 网搜索 RA3 Chinese Voice-over"可以置顶（2026-10-14 已置顶）；带 N 网网址的评论能发，但置顶会被判"不符合规范"。
-- 小黑盒只允许 N 网分发 mod：文章（193661933）正文和评论里不放任何下载指引。N 网页面文案在 docs/publish/N网页面.txt（内置浏览器过不了 Cloudflare，用户自己在 Edge 里建页面）。
-- 已知未配：少数战役专用单位（豪华轿车、越野车、打捞船、雷达船、炸弹船、苏联火车/汽车、海军陆战队）用 EA 遗留的红警2 英文占位语音（TEMP_*，约 36 句），用户选择留到以后。
-- 试听：安装器右上角“试听全部配音”，读 files/listen_index.json（tools/listen_index.py）直接从包里的 .big 解码播放（installer/gui/Listen.cs，与 Python 解码逐采样一致），不另带音频。
-- 安装器和 ps1 现在在游戏运行时拒绝安装（按游戏目录判断进程）。
-- 过场 14 句已用 work/speakers/ref_override.json 修好；停顿压缩不采用。
-- 下一步（需用户确认）：推送 GitHub、建 v1.0 Release（空 manifest.json）。
+## 当前切片：等关卡线的正式台词（2026-10-27）
+- **目标**：给战役线的原创角色配音，不能依赖现有素材（不拿任何人的录音当音色参考；用户 2026-10-26 定）。流程和 11 个角色的音色已定，见「原创角色配音」。
+- **现在停着等**：关卡线（RA3-CampaignLab）的正式台词。已通知对方：每句标角色 id 和中文原文，口癖写进文本。没有进行中的活，也没有未提交的改动。
+- **台词到了以后**：按对方给的格式接进 `tools/voice_design.py`，每个角色按 `pilot.json` 里的 `route` 配，每句配 3 遍，再按 `page` 的规则挑出一遍；全部攒成一页给用户试听，这时只问人设和语速。接进关卡、在游戏里播放要用测试台：先看 `reslock status`，用前和占用的会话说好。
+- **验证**：Whisper CER（带口癖的句子例外）+ 离参考音的音高，然后用户在试听页拍板。显卡任务先查锁，再按 `shared/gpu_limit.json` 限流。
+- **已发布**：v1.1.4（GitHub latest）。玩家报问题时，下一个补丁照样 `ra3cv.py patch --base 20261017-0012 20261013-1101`（见「发补丁」）。
+- 直播工具已收编，等战役全部做完才用，暂不投入（见「直播工具」）。
+
+## 发布渠道（长期有效）
+- 网盘：夸克 https://pan.quark.cn/s/61c5ce2c6548 （合作）+ 百度，由用户换文件，链接不变。N 网页面 https://www.nexusmods.com/commandandconquerredalert3/mods/16 ，文案在 docs/publish/N网页面.txt（内置浏览器过不了 Cloudflare，由用户在 Edge 里建）。
+- B 站：BV1tGpr6REsK；更新时发动态，并在置顶评论（320645749168）下回复。
+- 小黑盒：只允许 N 网分发 mod。文章（193661933）正文和评论里不放任何下载指引；不带网址的"去 N 网搜索 RA3 Chinese Voice-over"可以置顶，带网址的置顶会被判"不符合规范"。更新不再发小黑盒（用户定）。
+- 已定不做：TEMP_ 占位语音（约 36 句红警2 英文）不配；过场停顿压缩不采用；画质探索（AI 放大贴图、PBR 着色器、后期增强、RTX Remix）2026-10-14 结束、不做进产品，经验和 RTX Remix 中间层在 RA3-CampaignLab（`docs/plan.md`、`experimental/rtx-remix/README.md`）。
 
 ## v1.1（2026-10-17 已发布）
 - GitHub Release v1.1（latest）：三个完整包 RA3-CNVoice-v1.1-{full,ra3,uprising}.zip + SHA256SUMS.txt + 补丁 `patches/20261017-0012/` 全部 142 个文件（含 manifest.json、patch.json）。线上 latest manifest 已核对与本地一致。
@@ -40,7 +24,7 @@
 - `releases/` 里两个已发布的索引（1101、0012）已进仓库；`patches/` 含音频不进仓库，但**必须留在本地**：cmd_patch 要读同一 base 下以前补丁的 .big（earlier_patch_entries）。
 - 网盘已由用户换成 1.1（N 网待确认）。B 站：动态 https://t.bilibili.com/1260086427628077077 + 置顶评论（320645749168）下回复 rpid 320989712512；小黑盒按用户意见不发。文案 docs/publish/v1.1公告.txt。
 
-## 配音质量工程化（2026-10-17，进行中）
+## 配音质量工程化（2026-10-17～21，结论已定）
 - 抽检：`tools/qa_sample.py`（固定种子随机抽句、人标标签，英文改用按演员开口截的 movie_clean）。r1：过场 100 句，缺陷约 15%（语气不对 8、音色不像 4、停顿怪 3；"念错"多为抽检页英文片段截错，已排除）。标签 work/qa/r1/labels.csv。
 - 自动裁判检验（AUC，0.5=瞎猜）：现有 CER/停顿/时长 ≈0.5；`tools/qa_features.py`（对演员：时长、音高、起伏、响度起伏、亮度"用力程度"、声纹、尾音）最高为亮度 0.77；`tools/qa_emotion.py`（emotion2vec+；无效，模型和独立环境 emo-venv 已删，重跑需 `uv venv --system-site-packages` + `pip install funasr`）≈0.5～0.63。
 - 力度试点 `tools/pilot_effort.py`：40 句"比演员亮 >5 dB"重生成并按接近演员挑选，盲听新 13 / 旧 21 / 平 6 → 力度/音高匹配≠语气对，方向放弃。配对结果 work/qa/pairs_effort.csv。
@@ -50,10 +34,6 @@
 - GPT-SoVITS v5 对比（2026-10-21，`tools/gsv_ab.py`，独立环境 third_party/gpt-sovits/.venv，Python 3.12 + torch 2.7.1 cu128）：v5dev 零样本，英文原声当参考（要求 3～10 秒 + 英文文本），声纹最低的 20 句（≥8 字、原声 ≥2 秒）+ 5 句对照，每句 4 个版本按 pick.py 的标准挑。盲听 24 句：音色 现版 13 / v5 9 / 平 2，语气 现版 10 / v5 12 / 平 2，两者基本打平；用户反馈 v5 常有电流声，个别句更像原版。另外约 1/4 的生成刚开口就停（空音频，换种子重试），R_jfs04_05 换 6 个种子仍念不出。结论：v5dev 不替换。v5pro 出来后：下载 `gsv-v5-pretrained/s2Gv5pro.pth`（名字以实际为准）→ `dub <tag>` → `page v5dev <tag>`，页面会多一栏。结果 work/qa/gsv_ab_v5dev*.json。
 - 结论：客观缺陷（念错、多音字、串人、残留英文、音量、口型时间）可自动化；"语气"目前只能人判，工程化方向是机器生成+初筛、人在快速挑选页批量拍板，并积累标签做未来裁判模型的评测集。
 
-## 下一阶段方向（2026-10-26 用户定）
-- 配音线接下来的主要工作：给原创角色（战役线的新剧情人物）配音，**不能依赖现有素材**，也就是不拿原版演员的录音当音色参考。
-- 直播工具已收编（见下一节），但要等所有战役开发完才用得上，暂不投入。
-
 ## 原创角色配音：流程已定（2026-10-27 试点）
 - **流程**：Qwen3-TTS VoiceDesign 按文字描述造音色（每角色 4 个候选，`--takes`）→ 用户在挑选页定一个 → 用这段造出来的参考音配台词。整条链不用任何人的录音。工具 `tools/voice_design.py`（用法在文件头），角色描述和台词 `work/voice_design/pilot.json`，选中的音色 `work/voice_design/chosen.json`。
 - **配台词默认走 IndexTTS2**（造出来的参考音当 `spk_audio_prompt` 和 `emo_audio_prompt`，`emo_alpha` 0.6，台词过 `dub.tts_text` 的多音字表），**黑尔例外走 Qwen3-TTS Base 克隆**（`create_voice_clone_prompt` 用参考音 + 参考句，ICL 模式）。
@@ -62,6 +42,7 @@
 - 环境：`third_party/qwen3-tts/.venv`（Python 3.12.15 用完整路径建：uv 的 3.12 次版本链接坏了；torch 2.7.1 cu128，qwen-tts，无 flash-attn，用 sdpa），模型在 `third_party/qwen3-tts/models/`（VoiceDesign、Base 1.7B 各 4.3 GB，另有一份用不上的 Tokenizer-12Hz 651 MB：模型目录自带 speech_tokenizer）。缺 SoX 的警告无害（只有 25Hz 分词器用）。生成的 html 页要用系统浏览器打开（内置预览把页面转成快照，旁边的 mp3 加载不到）。
 - 试点台词是自拟的试听句，不是正式剧本；情报官的性别是试点假设。等战役线给出正式角色表和台词再批量配。
 - **11 个原创角色的音色全部定了**（2026-10-27，`chosen.json`）：试点 3 个 + 盟军维和司令、未来科技安保主管、苏联抵抗运动领袖、冷冻部队指挥官、抵抗运动联络员、亲盟军帝国将领、帝国情报官、黑尔的下属。新 8 个只有参考句、没有试听台词（`lines` 为空）。描述和注明"假设"的性别是配音线按大纲拟的，关卡线定了名字和设定后有出入就改描述重造（`design` 会跳过已有的 ref，重造先把该角色目录挪走），`choose` 合并写入，`refpage` 只列没定的角色。
+- 以后要做"视频通话式过场"（2026-10-14 提过，没做）：虚构人物 + 我们的配音 + Wan2.2-S2V（Apache 2.0）对口型。MiniMax H3 不能用：它的许可证排除美国（用户在美国），也禁止冒用他人形象。下载模型、占用显卡前都要先问。
 - **口癖要写进台词文本**（用户 10-27 听出来的）：描述里写"结巴"，模型只会让声音听起来紧张，并不会真结巴。要结巴就写成「先、先生……抱、抱歉」。黑尔下属的参考句已照此重造，旧的 4 个在 `work/voice_design/_old/hale_aide_v1/`。正式台词也一样：结巴、喘气、拖长音这类口癖都写在文本里。Whisper 听写会把重复的字当口误抹掉，所以这类句子的 CER 偏高是正常的，不能按 CER 淘汰。
 
 ## 直播工具（2026-10-18 做，2026-10-26 收编进仓库，暂不投入）
