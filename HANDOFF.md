@@ -50,6 +50,19 @@
 - GPT-SoVITS v5 对比（2026-10-21，`tools/gsv_ab.py`，独立环境 third_party/gpt-sovits/.venv，Python 3.12 + torch 2.7.1 cu128）：v5dev 零样本，英文原声当参考（要求 3～10 秒 + 英文文本），声纹最低的 20 句（≥8 字、原声 ≥2 秒）+ 5 句对照，每句 4 个版本按 pick.py 的标准挑。盲听 24 句：音色 现版 13 / v5 9 / 平 2，语气 现版 10 / v5 12 / 平 2，两者基本打平；用户反馈 v5 常有电流声，个别句更像原版。另外约 1/4 的生成刚开口就停（空音频，换种子重试），R_jfs04_05 换 6 个种子仍念不出。结论：v5dev 不替换。v5pro 出来后：下载 `gsv-v5-pretrained/s2Gv5pro.pth`（名字以实际为准）→ `dub <tag>` → `page v5dev <tag>`，页面会多一栏。结果 work/qa/gsv_ab_v5dev*.json。
 - 结论：客观缺陷（念错、多音字、串人、残留英文、音量、口型时间）可自动化；"语气"目前只能人判，工程化方向是机器生成+初筛、人在快速挑选页批量拍板，并积累标签做未来裁判模型的评测集。
 
+## 下一阶段方向（2026-10-26 用户定）
+- 配音线接下来的主要工作：给原创角色（战役线的新剧情人物）配音，**不能依赖现有素材**，也就是不拿原版演员的录音当音色参考。
+- 直播工具已收编（见下一节），但要等所有战役开发完才用得上，暂不投入。
+
+## 直播工具（2026-10-18 做，2026-10-26 收编进仓库，暂不投入）
+- 来源：已归档会话「红色警戒3直播」（local_053557f3）。用途：B 站直播间 21933606（直播姬推流）里，用帝国 EVA 音色把弹幕播报出来。
+- 流程：`tools/live_danmaku.py` 收弹幕 → `work/live/faq.json` 13 条关键词常见问题，命中就播 `work/live/tts_preview/<id>.wav` → 没命中的每 20 秒一批送 DeepSeek（`tools/live_digest.py`，deepseek-flash 非思考，密钥在 .env）分成问题 / 闲聊 / 垃圾 → `tools/live_queue.py` 排队（常见问题 > 新问题 > 气氛；同题冷却 180/240 秒；排队超 90 秒丢弃）→ `tools/live_tts_server.py`（IndexTTS venv，127.0.0.1:8788，走 throttle）实时合成 → `tools/live_play.py` 播到 Voicemeeter AUX Input，直播姬采集。一键入口 `start_live.bat` → `tools/live_launch.py`（先拉起合成服务、放"系统已就绪"确认线路，再进房间），桌面快捷方式「红警3直播播报.lnk」。辅助：`tools/live_play_server.py`（8787 试听页）、`tools/live_tts.py faq [id…]`（离线合成常见回答）。`work/live/cover_*.png` 是 3 张直播封面草稿。
+- 验证：10-26 复跑 `live_danmaku.py selftest`、`live_faq.py test`（31/31）、`live_queue.py demo` 全过；依赖、密钥、Voicemeeter、快捷方式都在。当时连过真实房间（认证 code=0）、模拟弹幕跑通全流程；**没有正式开播实测的记录**。
+- 13 条常见回答的预合成音频都在 `work/live/tts_preview/`（不进仓库）；改了 faq.json 的回答要用 `third_party/index-tts/.venv/Scripts/python tools/live_tts.py faq <id…>` 重合成。`tests/test_live.py` 会检查每条都有音频。
+- 敏感词兜底（10-26 加）：DeepSeek 整理出的问题和气氛摘要，含 `work/live/blocklist.json` 任一词（不分大小写）或问题超过 60 字的整条不播，窗口打 `[filter]` 日志。词表用 10-18 那批真实 DeepSeek 输出核对过，没有误伤；注意别加"直播间"这类摘要里常见的词。测试 `python -I tests/test_live.py`。
+- 下次真要开播时：先跑一场实测，按真实弹幕节奏回头调 `live_queue.py` 的 COOLDOWN / MAX_AGE、`live_run.py` 的 BATCH_SECONDS（都是拍的）。
+- 顺带：`work/speakers/fallback.json` 工作区里那份是 10-16 重跑 `tools/speakers.py` 留下的、与发布配音用的已提交版差 154 行，10-26 已还原成已提交版（10-21 `gsv_ab.py` 盲测读的是那份改过的，不影响"不替换"结论）。
+
 ## v1.1.4（2026-10-25 已发布）
 - 已发：GitHub Release v1.1.4（latest）= `patches/20261025-2137/` 全部 151 个文件，线上 latest manifest 已核对与本地一致、抽查附件 sha256 一致；插件源码分支 smooth-on-fix 已推到 fork；B 站动态 https://t.bilibili.com/1263372111999664144 + 置顶评论（320645749168）下回复 rpid 321923591664。完整包由用户换到网盘（链接不变）。
 - **过场噼啪/电流声**（玩家说"剧情过场有电流声"）：`ra3voice/eaxa.py` 的编码器在每个块开头的 PCM 帧头里写的历史值是 0，自己却按帧内最后两个采样往下编；vgmstream（和游戏）读帧头 → 每块（约 2016 采样 = 0.04 秒）第一段 ADPCM 从错的历史解码，说话时每块一声噼啪，最大约满幅一半。5.1 过场除 LFE 外 5 个声道都被我们重编码，所以背景声道也有。从 v1.0 起的过场全有；剧情对白 / 单位语音是 XAS（`xas.py`），没有这个问题。EA 原版的 PCM 帧头就是帧内最后两个采样，已照此修（两个编码函数），回归测试 `test_eaxa_block_start_has_no_click`（旧测试只看整体信噪比，抓不到）。在真实过场上 vgmstream 解码：sfs01 偏差 >2000 的采样 3044 → 0。

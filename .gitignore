@@ -7,6 +7,7 @@
 !/ra3cv.py
 !/units.json
 !/fx_presets.json
+!/start_live.bat
 !/ra3voice/
 !/tools/
 !/tests/
@@ -30,6 +31,11 @@
 !/work/speakers/ref_override.json
 !/work/speakers/fallback.json
 !/work/speakers/bad_onset_refs.json
+!/work/live/
+/work/live/*
+!/work/live/faq.json
+!/work/live/danmaku_bench.json
+!/work/live/blocklist.json
 !/work/speakers/ref_override_mission.json
 # game footage stays out of the repo
 /docs/article/img/fig1_cover.png
