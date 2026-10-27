@@ -35,7 +35,8 @@ def pilot():
 
 
 def chosen():
-    return json.load(open(os.path.join(OUT, 'chosen.json'), encoding='utf-8'))
+    p = os.path.join(OUT, 'chosen.json')
+    return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
 
 
 def ref_path(cid, k):
@@ -152,8 +153,10 @@ def refpage():
     import html
     import choose_takes
     choose_takes.OUT = OUT
-    rows = []
+    rows, done = [], chosen()
     for c in pilot():
+        if c['id'] in done:      # already decided: the page only asks about the open ones
+            continue
         refs = sorted(glob.glob(os.path.join(OUT, c['id'], 'ref_*.wav')))
         players = ''.join(f'<td><b>{k}</b> <audio controls preload=none src="{choose_takes.mp3(c["id"] + f"_ref{k}.mp3", p)}">'
                           f'</audio><br><label><input type=radio name="{c["id"]}" value="{k}"> 选这个</label></td>'
@@ -174,8 +177,9 @@ def choose(pairs):
     pick = dict(p.split('=') for p in pairs)
     for cid, k in pick.items():
         assert os.path.exists(ref_path(cid, k)), ref_path(cid, k)
-    json.dump({cid: int(k) for cid, k in pick.items()}, open(os.path.join(OUT, 'chosen.json'), 'w', encoding='utf-8'), indent=1)
-    print(pick)
+    merged = {**chosen(), **{cid: int(k) for cid, k in pick.items()}}   # earlier choices stay
+    json.dump(merged, open(os.path.join(OUT, 'chosen.json'), 'w', encoding='utf-8'), indent=1)
+    print(merged)
 
 
 def page():
