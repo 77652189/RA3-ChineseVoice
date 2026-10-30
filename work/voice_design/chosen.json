@@ -1,1 +1,16 @@
-{}
+{
+ "hale": 3,
+ "tomb_general": 0,
+ "allied_intel": 2,
+ "allied_commander": 2,
+ "ft_security": 3,
+ "soviet_leader": 0,
+ "cryo_commander": 0,
+ "soviet_intel": 0,
+ "japan_rival": 2,
+ "japan_intel": 0,
+ "hale_aide": 0,
+ "allied_eva": 1,
+ "soviet_eva": 2,
+ "empire_eva": 1
+}
