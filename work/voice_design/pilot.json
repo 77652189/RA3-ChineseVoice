@@ -1,24 +1,27 @@
 {
- "_note": "原创角色表（2026-10-26 试点 3 个，10-27 补齐其余 8 个）。角色取自 RA3-CampaignLab docs/story/outline.md，描述和性别（名字里注明“假设”的）是配音线拟的，关卡线定了以后以那边为准；lines 是试点自拟的试听句，不是正式剧本。ref 是给 VoiceDesign 造音色用的参考句，lines 用造出来的音色配。route 是配台词用哪条路线（盲测定的）：不写就是 index（IndexTTS2），qwen = Qwen3-TTS Base 克隆。",
+ "_note": "原创角色表。cast = RA3-CampaignLab docs/design/flow/cast.md 里的键（流程剧本里的说话人），名字和身份以那张表为准（2026-10-28 用户定）。instruct / ref 是给 VoiceDesign 造音色用的描述和参考句，lines 是试点自拟的试听句，不是正式剧本。route 是配台词用哪条路线（盲测定的）：不写就是 index（IndexTTS2），qwen = Qwen3-TTS Base 克隆。2026-10-29 科尔改男、卡佳改女，按角色表重造（旧的在 _old/）。 2026-10-29 用户：外国角色说中文要带本国口音（美国人、日本人、欧洲人……），不能都是中国口音；先重造 A4 的司令、沃斯、科尔和盟军播报。instruct 可以是几种写法的列表，第 k 个候选用第 k % n 种。",
  "characters": [
   {
    "id": "hale",
    "name": "维克多·黑尔（未来科技 CEO，反派）",
    "route": "qwen",
-   "instruct": "四十多岁的男性，科技公司首席执行官，嗓音温润、有磁性，语速从容，像在新品发布会上对着台下观众演讲，自信圆滑，带一点居高临下的优越感。",
-   "ref": "各位来宾，欢迎来到未来科技的发布会。今天，我要向大家展示一件真正改变历史的产品。",
+   "instruct": [
+    "四十多岁的美国男性，科技公司首席执行官，中文说得很流利，但带着一点美国口音，个别声调不准，语调偏英语。嗓音温润、有磁性，语速从容，像在新品发布会上演讲，自信圆滑，带一点居高临下的优越感。",
+    "An American man in his forties, a tech company CEO, speaking fluent Mandarin Chinese with a light American accent: a few tones slightly off, English-like intonation. Warm, magnetic voice, unhurried, like presenting at a product launch; confident, slick, a little condescending."
+   ],
+   "ref": "帝国的朋友们，今天是私人活动，没有邀请函请回。我保证，这次发射会改变很多事。",
    "lines": [
-    "感谢盟军帮我们找回了公司财产。账单，我会寄到维和司令部。",
-    "这台机器的起售价嘛……我想，在座的各位都付得起。",
-    "什么？第二座平台没了？……没关系，我们还有第三座。",
-    "历史，只是一份还没签字的合同。",
-    "如果当年爱因斯坦进了我们公司，世界上就只会有一个超级大国。"
-   ]
+    "普雷斯顿，把苏联那份合同的违约条款找出来。"
+   ],
+   "cast": "黑尔"
   },
   {
    "id": "tomb_general",
-   "name": "守陵老将（帝国上级，J6 叛变）",
-   "instruct": "七十岁左右的老年男性，一位老将军，嗓音苍老低沉，语速缓慢，庄重肃穆，话里带着怀旧和执念，每个字都说得很稳。",
+   "name": "黑田将军（守陵老将，帝国上级，J6 叛变）",
+   "instruct": [
+    "七十岁左右的日本老将军，说中文带着浓重的日本口音：声调不准，字和字之间一顿一顿，像日语的节奏。嗓音苍老低沉，语速缓慢，庄重肃穆，话里带着怀旧和执念，每个字都说得很稳。",
+    "A Japanese general around seventy speaking Mandarin Chinese with a heavy Japanese accent: imprecise tones, syllable-by-syllable rhythm like Japanese. Old, low voice, slow, solemn, nostalgic and stubborn, every word steady."
+   ],
    "ref": "年轻人，这座陵墓我守了三十年。天皇陛下的恩情，我一天也没有忘记。",
    "lines": [
     "未来科技的机器，必须毁掉。帝国不能被任何人改没。",
@@ -26,76 +29,179 @@
     "你还年轻，不懂失去是什么滋味。",
     "拦住我？那就拔刀吧，指挥官。",
     "东照宫的钟声，已经很久没有响过了。"
-   ]
+   ],
+   "cast": "黑田"
   },
   {
    "id": "allied_intel",
-   "name": "盟军情报官（新角色，性别为试点假设）",
-   "instruct": "二十多岁的年轻女性，军队情报官，声音清亮干练，语速偏快，冷静专业，偶尔带一点俏皮。",
-   "ref": "指挥官，情报已经整理好了。苏联抵抗军劫持了车队，零件就在桥上。",
+   "name": "莉娜·沃斯（盟军情报官）",
+   "instruct": [
+    "三十岁左右的欧洲女性，荷兰人，说中文带明显的欧洲口音：声调偏平，有些字咬得太重，语调起伏像在说英语。声音清亮干练，语速偏快，说话干脆，带一点讽刺。",
+    "A woman around thirty, a Dutch military intelligence officer speaking Mandarin Chinese with a clear European accent: flattened tones, over-stressed syllables, English-like intonation. Bright, crisp voice, quick pace, matter-of-fact with a touch of sarcasm."
+   ],
+   "ref": "补充一句。帝国残部不信我们，更不信接货的人。冰墙能封住冰雕的门，可冰会化。",
    "lines": [
-    "侦察显示，敌人在桥墩上装了炸药，至少有六处。",
-    "坏消息：格林尼治那边的部队，全被冻在时间里了。",
-    "黑尔又上线了……要我把他的频道静音吗？",
-    "干得漂亮，指挥官。第三座平台也没了。",
-    "我们还有九十秒，机器就要完成预热。"
-   ]
+    "北营开始出海啸坦克了。你的防线该换换了。"
+   ],
+   "cast": "沃斯"
   },
   {
    "id": "allied_commander",
-   "name": "维和司令部司令（盟军上级，A7 叛变）",
-   "instruct": "五十多岁的男性将军，嗓音低沉浑厚、略带沙哑，说话短促有力，惯用命令口吻，威严强硬，是个鹰派。",
-   "ref": "指挥官，这里是维和司令部。从现在起，这片战区由你负责。别让我失望。",
-   "lines": []
+   "name": "哈洛韦将军（维和司令部司令，盟军上级，A7 叛变）",
+   "instruct": [
+    "五十多岁的美国男性将军，说中文带着很重的美国口音：声调不准，四声说得发平，语调像在说英语，卷舌音很重。嗓音低沉浑厚、略带沙哑，说话短促有力，惯用命令口吻。",
+    "A man in his fifties, an American army general speaking Mandarin Chinese with a heavy American accent: flat, imprecise tones, English-like intonation, a strong retroflex r. Deep, slightly husky voice; short, forceful commands."
+   ],
+   "ref": "指挥官，北海道查封了一批岛田留下的克隆体。你负责把车队送到港口。按计划办。",
+   "lines": [
+    "计划有变。给你一座基地。拆掉北营的指挥所，把路打通。"
+   ],
+   "cast": "司令"
   },
   {
    "id": "ft_security",
-   "name": "未来科技安保主管（盟军宿敌，前盟军军官；性别为假设）",
-   "instruct": "三十多岁的女性，退役军官，现在是大公司的安保主管，嗓音偏低，冷静克制，说话干脆利落，语气里带着一点轻蔑。",
-   "ref": "盟军的老规矩，我比你清楚，指挥官。你走的每一步，我早就算到了。",
-   "lines": []
+   "name": "德雷克·科尔（未来科技安保主管，前盟军军官，盟军线宿敌）",
+   "instruct": [
+    "四十岁左右的美国男性，退役军官，现在是大公司的安保主管，说中文带着明显的美国口音：声调不准，语调像在说英语。嗓音低沉、略带沙哑，说话慢条斯理，语气轻蔑傲慢，像在教训不懂事的新兵。",
+    "A man around forty, a former American army officer now head of security at a big corporation, speaking Mandarin Chinese with a noticeable American accent: imprecise tones, English-like intonation. Low, slightly raspy voice, unhurried, condescending and arrogant, like lecturing a green recruit."
+   ],
+   "ref": "路堵了？我们的船可不等人，小指挥官。维和部队那套老规矩，我当年用得比你熟。",
+   "lines": [
+    "货收到了，小指挥官。替我谢谢你们司令。"
+   ],
+   "cast": "科尔"
   },
   {
    "id": "soviet_leader",
-   "name": "抵抗运动领袖（苏联上级，S8 叛变；性别为假设）",
-   "instruct": "六十岁左右的男性，地下抵抗运动的领袖，嗓音沙哑浑厚，像在广场上对着人群演讲，充满激情和感染力。",
-   "ref": "同志们，莫斯科还在等着我们！占领军夺走了我们的家园，可夺不走我们的意志！",
-   "lines": []
+   "name": "伊万·别列津（抵抗运动领袖，苏联上级，S8 成为敌人）",
+   "instruct": [
+    "六十岁左右的俄国男性，地下抵抗运动的领袖，说中文带着浓重的俄国口音：r 音打着颤，辅音又硬又重，声调不准。嗓音沙哑浑厚，像在广场上对着人群演讲，充满激情和感染力。",
+    "A Russian man around sixty, leader of an underground resistance, speaking Mandarin Chinese with a heavy Russian accent: rolled r, hard heavy consonants, imprecise tones. Hoarse, deep voice, like addressing a crowd in a square, passionate and rousing."
+   ],
+   "ref": "同志们，这是我们的新指挥官。苏联输了战争，可没有输掉人。今天，我们要把自己人抢回来。",
+   "lines": [
+    "指挥官，湖是我们的。让他们记住这一点。"
+   ],
+   "cast": "别列津"
   },
   {
    "id": "cryo_commander",
-   "name": "冷冻部队指挥官（苏联宿敌，盟军占领军；性别为假设）",
-   "instruct": "四十岁左右的男性军官，出身贵族，语调平稳冷淡，咬字讲究，傲慢刻板，看不起对手。",
-   "ref": "抵抗军？一群拿着生锈步枪的农夫罢了。把他们冻起来，送进博物馆。",
-   "lines": []
+   "name": "冯·施泰因上校（占领军冷冻部队指挥官，苏联线宿敌）",
+   "instruct": [
+    "四十岁左右的德国男性军官，出身贵族，说中文带着浓重的德国口音：辅音咬得又硬又脆，每个字都切得很开，声调不准。语调平稳冷淡，傲慢刻板，看不起对手。",
+    "A German army officer around forty, an aristocrat, speaking Mandarin Chinese with a heavy German accent: hard, clipped consonants, every syllable cut apart, imprecise tones. Flat, cold delivery, arrogant and rigid, contemptuous of his enemy."
+   ],
+   "ref": "零下三十一度。正适合运货。有意思，抵抗运动学会钓鱼了。",
+   "lines": [
+    "冻住的那些老兵，我先带走了。"
+   ],
+   "cast": "施泰因"
   },
   {
    "id": "soviet_intel",
-   "name": "抵抗运动联络员（苏联情报官；性别为假设）",
-   "instruct": "二十多岁的年轻男性，地下抵抗运动的联络员，语速快，压低声音，紧张又机灵。",
-   "ref": "指挥官，线人刚传来消息：冷冻列车今晚出发，车上关着我们的老兵。",
-   "lines": []
+   "name": "卡佳（苏联情报官）",
+   "instruct": [
+    "二十岁出头的俄国女性，地下抵抗运动的情报官，说中文带一点俄国口音：个别字的辅音偏硬，声调略平。声音清脆，说话实在、直来直去，语速偏快，干练里带着一点警惕。",
+    "A Russian woman in her early twenties, intelligence officer of an underground resistance, speaking Mandarin Chinese with a light Russian accent: slightly hard consonants, somewhat flat tones. Clear voice, plain and direct, quick, capable and a little wary."
+   ],
+   "ref": "车队的指挥官叫施泰因，占领军里最冷的一个。车队明天中午过湖。",
+   "lines": [
+    "守护者坦克太重了。往湖心引，冰会替我们干活。"
+   ],
+   "cast": "卡佳"
   },
   {
    "id": "japan_rival",
-   "name": "亲盟军的帝国将领（帝国宿敌，“新日本”派）",
-   "instruct": "四十多岁的男性将领，文质彬彬，说话客气讲究礼数，语速不快，圆滑得体，客气里藏着轻蔑。",
+   "name": "真壁少佐（亲盟军的帝国将领，帝国线宿敌）",
+   "instruct": [
+    "四十多岁的日本男性将领，亲美派，说中文带日本口音，又夹着一点美式腔调：声调不准，有些字拖得像英语。文质彬彬，说话客气讲究礼数，语速不快，圆滑得体，客气里藏着轻蔑。",
+    "A pro-American Japanese officer in his forties speaking Mandarin Chinese with a Japanese accent and a touch of American twang: imprecise tones, some syllables drawn out like English. Refined, polite, unhurried, smooth, with contempt behind the courtesy."
+   ],
    "ref": "旧帝国已经结束了。新日本需要的是朋友，而不是武士的刀。",
-   "lines": []
+   "lines": [
+    "帝国的老规矩，早就跟不上时代了，指挥官。"
+   ],
+   "cast": "真壁"
   },
   {
    "id": "japan_intel",
-   "name": "帝国情报官（性别为假设）",
-   "instruct": "二十多岁的年轻女性，帝国军的情报官，声音柔和清亮，恭敬有礼，汇报时干练利落。",
-   "ref": "指挥官大人，侦察已经完成。未来科技的工兵，正在大佛殿下面挖掘。",
-   "lines": []
+   "name": "千岁（帝国情报官）",
+   "instruct": [
+    "二十多岁的日本女性，帝国军的情报官，说中文带一点日本口音：个别声调不准，节奏偏日语。声音柔和清亮，恭敬有礼，汇报时干练精确。",
+    "A Japanese woman in her twenties, an Imperial army intelligence officer, speaking Mandarin Chinese with a light Japanese accent: a few tones off, Japanese-like rhythm. Soft, clear voice, polite and respectful, crisp and precise when reporting."
+   ],
+   "ref": "指挥官，黑田将军的事之后，命令直接从太子殿下那边来。先让纸鹤飞一圈，看清哪条谷守得最松。",
+   "lines": [
+    "塔壳也厚，合体机甲合体以后才砸得开。"
+   ],
+   "cast": "千岁"
   },
   {
    "id": "hale_aide",
-   "name": "黑尔的下属（专门打断黑尔报坏消息）",
-   "instruct": "三十岁左右的男性职员，胆小紧张，说话结结巴巴、小心翼翼，生怕惹老板生气。",
+   "name": "普雷斯顿（黑尔的下属，专门打断黑尔报坏消息）",
+   "instruct": [
+    "三十岁左右的美国男性职员，说中文带着很重的美国口音：声调基本不准，四声说得很平，语调像英语。胆小紧张，说话结结巴巴、小心翼翼，生怕惹老板生气。",
+    "An American office worker around thirty speaking Mandarin Chinese with a heavy American accent: tones mostly wrong and flat, English intonation. Timid and nervous, stammering, careful not to upset his boss."
+   ],
    "ref": "先、先生……抱、抱歉打断您的发布会。第、第二座平台……刚刚，被、被炸掉了。",
-   "lines": []
+   "lines": [
+    "先生，第一座供能塔没了。"
+   ],
+   "cast": "普雷斯顿"
+  },
+  {
+   "id": "allied_eva",
+   "cast": "播报",
+   "side": "盟军",
+   "name": "盟军战场播报（人工智能）",
+   "instruct": [
+    "盟军的战场人工智能播报系统，女性声音，标准普通话，冷静、清晰、没有感情起伏，字字分明，语速适中，像电子系统在播报。",
+    "The battlefield AI announcer of the Allied forces, a female voice speaking standard Mandarin Chinese with a faint American accent; calm, crisp, emotionless and precise, like a computer system."
+   ],
+   "ref": "冰墙已就位。侦测到敌军正在集结。车队即将出发。",
+   "lines": [
+    "侦测到敌方飞行器。"
+   ]
+  },
+  {
+   "id": "soviet_eva",
+   "cast": "播报",
+   "side": "苏联",
+   "name": "苏联战场播报（人工智能）",
+   "instruct": [
+    "苏联军队的战场人工智能播报系统，女性声音，标准普通话，冷静、清晰、没有感情起伏，字字分明，像电子系统在播报。",
+    "The battlefield AI announcer of the Soviet army, a female voice speaking Mandarin Chinese with a faint Russian accent; calm, crisp, emotionless and precise, like a computer system."
+   ],
+   "ref": "敌方车队正在接近。已锁定目标。我们的基地遭到攻击。",
+   "lines": [
+    "我们的任务目标失败了。"
+   ]
+  },
+  {
+   "id": "empire_eva",
+   "cast": "播报",
+   "side": "帝国",
+   "name": "帝国战场播报（人工智能）",
+   "instruct": [
+    "旭日帝国的战场人工智能播报系统，女性声音，标准普通话，冷静、清晰、礼貌，没有感情起伏，像电子系统在播报。",
+    "The battlefield AI announcer of the Empire of the Rising Sun, a female voice speaking Mandarin Chinese with a faint Japanese accent; calm, crisp, polite and emotionless, like a computer system."
+   ],
+   "ref": "增援部队已经抵达。发射倒计时还剩一半。敌方卫星已发射。",
+   "lines": [
+    "我们的基地遭到攻击。"
+   ]
+  },
+  {
+   "id": "ice_engineer",
+   "name": "冰幕工兵（盟军新单位，单位语音）",
+   "instruct": [
+    "三十岁左右的美国男性技术兵，说中文带一点美国口音，个别声调不准。冷静，话少，说话不紧不慢，带点冷幽默，像个总在心里算时间的工程师。",
+    "An American army technician around thirty speaking Mandarin Chinese with a light American accent. Calm, few words, unhurried, dry humour, like an engineer always counting seconds in his head."
+   ],
+   "ref": "冰幕工兵，待命。说吧，冻哪儿？时间掐好了，别让冰等人。",
+   "lines": [
+    "冻上了，开始计时。别指望它待太久。"
+   ]
   }
  ]
 }

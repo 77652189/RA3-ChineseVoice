@@ -1,0 +1,377 @@
+{
+ "_note": "冰幕工兵（CNV_IceEngineer）的单位语音，配音线拟稿（2026-10-29），条数照原版盟军工程师 AlliedEngineer；where 是 UnitSpecificSounds 里的 AudioType（iceWall 是冻冰墙技能，挂在哪个 AudioType 待单位线定）。这份是手写的，不经 sync；改台词直接改这里，改了的句子会重配。",
+ "level": "ICEENG",
+ "side": "盟军",
+ "unit": "CNV_IceEngineer",
+ "lines": [
+  {
+   "id": "ICEENG_001",
+   "where": "voiceSelect",
+   "n": 0,
+   "who": "冰幕工兵",
+   "text": "冰幕工兵，待命。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_002",
+   "where": "voiceSelect",
+   "n": 1,
+   "who": "冰幕工兵",
+   "text": "时间掐好了吗？",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_003",
+   "where": "voiceSelect",
+   "n": 2,
+   "who": "冰幕工兵",
+   "text": "说吧，冻哪儿？",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_004",
+   "where": "voiceSelect",
+   "n": 3,
+   "who": "冰幕工兵",
+   "text": "我在，长官。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_005",
+   "where": "voiceSelect",
+   "n": 4,
+   "who": "冰幕工兵",
+   "text": "别急，先算一下。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_006",
+   "where": "voiceSelect",
+   "n": 5,
+   "who": "冰幕工兵",
+   "text": "冰机预热好了。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_007",
+   "where": "voiceSelect",
+   "n": 6,
+   "who": "冰幕工兵",
+   "text": "时间够用。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_008",
+   "where": "voiceSelect",
+   "n": 7,
+   "who": "冰幕工兵",
+   "text": "哪个路口？",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_009",
+   "where": "voiceSelect",
+   "n": 8,
+   "who": "冰幕工兵",
+   "text": "别急，冰比你还急。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_010",
+   "where": "voiceSelect",
+   "n": 9,
+   "who": "冰幕工兵",
+   "text": "我只管冻，不管打。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_011",
+   "where": "voiceSelect",
+   "n": 10,
+   "who": "冰幕工兵",
+   "text": "这温度，正合适。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_012",
+   "where": "voiceSelectUnderFire",
+   "n": 0,
+   "who": "冰幕工兵",
+   "text": "我没武器！",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_013",
+   "where": "voiceSelectUnderFire",
+   "n": 1,
+   "who": "冰幕工兵",
+   "text": "冰墙还没好！掩护我！",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_014",
+   "where": "voiceSelectUnderFire",
+   "n": 2,
+   "who": "冰幕工兵",
+   "text": "别打断我，正冻着呢！",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_015",
+   "where": "voiceSelectUnderFire",
+   "n": 3,
+   "who": "冰幕工兵",
+   "text": "救命！我只是个技术员！",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_016",
+   "where": "voiceMove",
+   "n": 0,
+   "who": "冰幕工兵",
+   "text": "收到。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_017",
+   "where": "voiceMove",
+   "n": 1,
+   "who": "冰幕工兵",
+   "text": "路上算着时间。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_018",
+   "where": "voiceMove",
+   "n": 2,
+   "who": "冰幕工兵",
+   "text": "走，别让冰等人。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_019",
+   "where": "voiceMove",
+   "n": 3,
+   "who": "冰幕工兵",
+   "text": "这就过去。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_020",
+   "where": "voiceMove",
+   "n": 4,
+   "who": "冰幕工兵",
+   "text": "明白，长官。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_021",
+   "where": "voiceMove",
+   "n": 5,
+   "who": "冰幕工兵",
+   "text": "准时到。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_022",
+   "where": "voiceMoveLandToWater",
+   "n": 0,
+   "who": "冰幕工兵",
+   "text": "水里可冻不了墙。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_023",
+   "where": "voiceMoveLandToWater",
+   "n": 1,
+   "who": "冰幕工兵",
+   "text": "好凉……我是说，好。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_024",
+   "where": "voiceMoveLandToWater",
+   "n": 2,
+   "who": "冰幕工兵",
+   "text": "下水了，设备防水。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_025",
+   "where": "voiceMoveLandToWater",
+   "n": 3,
+   "who": "冰幕工兵",
+   "text": "希望这水别结冰。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_026",
+   "where": "voiceMoveWaterToLand",
+   "n": 0,
+   "who": "冰幕工兵",
+   "text": "上岸，干活。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_027",
+   "where": "voiceMoveWaterToLand",
+   "n": 1,
+   "who": "冰幕工兵",
+   "text": "总算回到硬地上了。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_028",
+   "where": "voiceMoveWaterToLand",
+   "n": 2,
+   "who": "冰幕工兵",
+   "text": "设备进水了，问题不大。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_029",
+   "where": "voiceMoveWaterToLand",
+   "n": 3,
+   "who": "冰幕工兵",
+   "text": "上岸了，冻哪儿？",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_030",
+   "where": "voiceCapture",
+   "n": 0,
+   "who": "冰幕工兵",
+   "text": "让我看看线路。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_031",
+   "where": "voiceCapture",
+   "n": 1,
+   "who": "冰幕工兵",
+   "text": "这栋楼归我们了。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_032",
+   "where": "voiceCapture",
+   "n": 2,
+   "who": "冰幕工兵",
+   "text": "拆开，接上，完事。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_033",
+   "where": "voiceCapture",
+   "n": 3,
+   "who": "冰幕工兵",
+   "text": "进去了。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_034",
+   "where": "voiceCapture",
+   "n": 4,
+   "who": "冰幕工兵",
+   "text": "很快就好。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_035",
+   "where": "voiceCreated",
+   "n": 0,
+   "who": "冰幕工兵",
+   "text": "冰幕工兵报到。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_036",
+   "where": "voiceCreated",
+   "n": 1,
+   "who": "冰幕工兵",
+   "text": "冰机加满了，随时开工。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_037",
+   "where": "voiceGarrison",
+   "n": 0,
+   "who": "冰幕工兵",
+   "text": "进屋暖和暖和。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_038",
+   "where": "voiceGarrison",
+   "n": 1,
+   "who": "冰幕工兵",
+   "text": "好主意，外面太冷。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_039",
+   "where": "voiceGarrison",
+   "n": 2,
+   "who": "冰幕工兵",
+   "text": "我守着门。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_040",
+   "where": "voiceRepair",
+   "n": 0,
+   "who": "冰幕工兵",
+   "text": "修理中。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_041",
+   "where": "voiceRepair",
+   "n": 1,
+   "who": "冰幕工兵",
+   "text": "小毛病。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_042",
+   "where": "voiceRepair",
+   "n": 2,
+   "who": "冰幕工兵",
+   "text": "交给我。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_043",
+   "where": "iceWall",
+   "n": 0,
+   "who": "冰幕工兵",
+   "text": "冻上了，开始计时。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_044",
+   "where": "iceWall",
+   "n": 1,
+   "who": "冰幕工兵",
+   "text": "冰墙起来了，别指望它待太久。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_045",
+   "where": "iceWall",
+   "n": 2,
+   "who": "冰幕工兵",
+   "text": "封口，计时开始。",
+   "voice": "ice_engineer"
+  },
+  {
+   "id": "ICEENG_046",
+   "where": "iceWall",
+   "n": 3,
+   "who": "冰幕工兵",
+   "text": "冻好了，时间不多。",
+   "voice": "ice_engineer"
+  }
+ ],
+ "retired": []
+}

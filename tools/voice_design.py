@@ -3,6 +3,8 @@ anyone is used as a reference (characters and lines: work/voice_design/pilot.jso
 
   qw=third_party/qwen3-tts/.venv/Scripts/python.exe
   $qw -I -X utf8 tools/voice_design.py design [--takes 4]     -> work/voice_design/<id>/ref_<k>.wav (Qwen3-TTS VoiceDesign)
+  $qw / $ix ... clone --trial, index --trial                  -> <id>/trial/<route>_<k>.wav: each open candidate dubs the
+                                                                 character's first line (does its accent survive dubbing?)
   python -I -X utf8 tools/voice_design.py refpage             -> work/voice_design/refs.html (a person picks one per character)
   python -I -X utf8 tools/voice_design.py choose hale=2 ...   -> work/voice_design/chosen.json
   $qw -I -X utf8 tools/voice_design.py clone [--takes 3]      -> <id>/qwen/<n>_<k>.wav  (Qwen3-TTS Base, clone of the designed ref)
@@ -79,7 +81,23 @@ def design(takes):
         with throttle.work():
             wavs, sr = model.generate_voice_design(text=text, language='Chinese', instruct=instruct)
         return wavs[0], sr
-    _run([(ref_path(c['id'], k), BASE_SEED + k, c['ref'], c['instruct']) for c in pilot() for k in range(takes)], synth)
+    _run([(ref_path(c['id'], k), BASE_SEED + k, c['ref'], instruct(c, k)) for c in pilot() for k in range(takes)], synth)
+
+
+def instruct(c, k):
+    """A character's description for candidate k: `instruct` may list several wordings (a Chinese and an English one,
+    to see which makes an accent), candidate k uses wording k % n."""
+    i = c['instruct']
+    return i if isinstance(i, str) else i[k % len(i)]
+
+
+def trial_jobs(route):
+    """Every candidate voice of the characters not chosen yet, dubbing their first line on `route` -- so the pick page
+    tells whether the voice (its accent) survives dubbing as well as how it sounds."""
+    done = chosen()
+    return [(os.path.join(OUT, c['id'], 'trial', f'{route}_{os.path.basename(r)[4:-4]}.wav'), BASE_SEED, c, r, c['lines'][0])
+            for c in pilot() if c['id'] not in done and c['lines']
+            for r in sorted(glob.glob(os.path.join(OUT, c['id'], 'ref_*.wav')))]
 
 
 def line_jobs(route, takes):
@@ -88,21 +106,22 @@ def line_jobs(route, takes):
             for c in pilot() if c['id'] in pick for n, text in enumerate(c['lines'], 1) for k in range(takes)]
 
 
-def clone(takes):
+def clone(takes, jobs=None):
+    """jobs: [(dst, seed, character, ref wav, text)], the pilot's lines by default (tools/campaign_lines.py passes its own)."""
     torch, throttle, model = _qwen('Qwen3-TTS-12Hz-1.7B-Base')
     prompts = {}
 
     def synth(seed, c, ref, text):
-        if c['id'] not in prompts:      # the reference's features are built once per character
-            prompts[c['id']] = model.create_voice_clone_prompt(ref_audio=ref, ref_text=c['ref'], x_vector_only_mode=False)
+        if ref not in prompts:      # the reference's features are built once per reference
+            prompts[ref] = model.create_voice_clone_prompt(ref_audio=ref, ref_text=c['ref'], x_vector_only_mode=False)
         torch.manual_seed(seed)
         with throttle.work():
-            wavs, sr = model.generate_voice_clone(text=text, language='Chinese', voice_clone_prompt=prompts[c['id']])
+            wavs, sr = model.generate_voice_clone(text=text, language='Chinese', voice_clone_prompt=prompts[ref])
         return wavs[0], sr
-    _run(line_jobs('qwen', takes), synth)
+    _run(line_jobs('qwen', takes) if jobs is None else jobs, synth)
 
 
-def index(takes):
+def index(takes, jobs=None):
     import tempfile
     import soundfile as sf
     from dub import tts_text
@@ -122,7 +141,7 @@ def index(takes):
             tts.infer(spk_audio_prompt=ref, text=tts_text(text), output_path=tmp, emo_audio_prompt=ref, emo_alpha=0.6)
         wav, sr = sf.read(tmp)
         return wav, sr
-    _run(line_jobs('index', takes), synth)
+    _run(line_jobs('index', takes) if jobs is None else jobs, synth)
 
 
 STYLE = '''<style>
@@ -158,11 +177,24 @@ def refpage():
         if c['id'] in done:      # already decided: the page only asks about the open ones
             continue
         refs = sorted(glob.glob(os.path.join(OUT, c['id'], 'ref_*.wav')))
-        players = ''.join(f'<td><b>{k}</b> <audio controls preload=none src="{choose_takes.mp3(c["id"] + f"_ref{k}.mp3", p)}">'
-                          f'</audio><br><label><input type=radio name="{c["id"]}" value="{k}"> 选这个</label></td>'
+        def trial(k):       # the candidate dubbing a line on each route (trial_jobs), when made
+            out = ''
+            for route, label in (('index', '配音一'), ('qwen', '配音二')):
+                t = os.path.join(OUT, c['id'], 'trial', f'{route}_{k}.wav')
+                if os.path.exists(t):
+                    out += (f'<div class=mut>{label} <audio controls preload=none '
+                            f'src="{choose_takes.mp3(c["id"] + f"_trial_{route}{k}.mp3", t)}"></audio></div>')
+            return out
+        words = c['instruct'] if isinstance(c['instruct'], list) else [c['instruct']]
+        tag = lambda k: f' <span class=mut>描述{"甲乙丙丁"[k % len(words)]}</span>' if len(words) > 1 else ''
+        players = ''.join(f'<td><b>{k}</b>{tag(k)} <audio controls preload=none src="{choose_takes.mp3(c["id"] + f"_ref{k}.mp3", p)}">'
+                          f'</audio>{trial(k)}<label><input type=radio name="{c["id"]}" value="{k}"> 选这个</label></td>'
                           for k, p in ((int(os.path.basename(p)[4:-4]), p) for p in refs))
-        rows.append(f'<tr><td><div class=zh>{html.escape(c["name"])}</div><div class=mut>{html.escape(c["instruct"])}</div>'
-                    f'<div class=mut>参考句：{html.escape(c["ref"])}</div></td>{players}</tr>')
+        tried = f'<div class=mut>配音一、二：用这个音色配「{html.escape(c["lines"][0])}」</div>' if trial(0) else ''
+        rows.append(f'<tr><td><div class=zh>{html.escape(c["name"])}</div>'
+                    + ''.join(f'<div class=mut>描述{"" if len(words) == 1 else "甲乙丙丁"[i]}：{html.escape(w)}</div>'
+                              for i, w in enumerate(words))
+                    + f'<div class=mut>参考句：{html.escape(c["ref"])}</div>{tried}</td>{players}</tr>')
     doc = (f'<!doctype html><meta charset=utf-8><title>原创角色音色</title>{STYLE}<h1>原创角色：挑音色</h1>'
            '<p>每个角色是按左边那段文字描述凭空造出来的声音，没有用任何人的录音。每个角色选一个最像这个人物的；'
            '都不行就不选，并告诉我差在哪。选完点「复制结果」发给我。</p>'
@@ -182,55 +214,84 @@ def choose(pairs):
     print(merged)
 
 
-def page():
-    import html
-    import numpy as np
-    import torch
-    from transformers import pipeline
-    import choose_takes
-    import pick
-    from ra3voice import audio_io, pauses, throttle
-    choose_takes.OUT = OUT
-    throttle.setup(torch, owner='voice_design')
-    asr = pipeline('automatic-speech-recognition', model=pick.MODEL, torch_dtype=torch.float16, device='cuda:0')
-    cache_path = os.path.join(OUT, 'asr_cache.json')
-    cache = json.load(open(cache_path, encoding='utf-8')) if os.path.exists(cache_path) else {}
-    from qa_features import f0_db
+class Scorer:
+    """Picks one take of a line: reads right first (Whisper CER + extra pauses, as pick.py); among takes that do, the
+    one that keeps the character's pitch. Transcripts are cached in `cache_path` by file name and size."""
 
+    def __init__(self, cache_path=os.path.join(OUT, 'asr_cache.json')):
+        import torch
+        from transformers import pipeline
+        import pick
+        from ra3voice import throttle
+        throttle.setup(torch, owner='voice_design')
+        self.asr = pipeline('automatic-speech-recognition', model=pick.MODEL, torch_dtype=torch.float16, device='cuda:0')
+        self.cache_path = cache_path
+        self.cache = json.load(open(cache_path, encoding='utf-8')) if os.path.exists(cache_path) else {}
+
+    @staticmethod
+    def _load(p):
+        import pick
+        from ra3voice import audio_io
+        return pick.trim(audio_io.load_mono(p, 16000), 16000)
+
+    def ref_hz(self, ref):
+        import numpy as np
+        from qa_features import f0_db
+        rf = f0_db(self._load(ref))[0]
+        return float(np.median(rf[rf > 0]))
+
+    @staticmethod
     def semitones_off(x, ref_hz):
         """How far a take's median pitch is from the designed reference. Takes that are mostly unvoiced (breathy or
         cracked, Whisper still reads them right) count as an octave off."""
+        import numpy as np
+        from qa_features import f0_db
         f0 = f0_db(x)[0]
         v = f0[f0 > 0]
         return 12.0 if len(v) < 0.2 * len(f0) else abs(12 * np.log2(np.median(v) / ref_hz))
 
+    def best(self, paths, text, ref_hz):
+        """(score, path, cer) of the best of `paths`, or None when none is usable."""
+        import numpy as np
+        import pick
+        from ra3voice import pauses, throttle
+        best = None
+        for p in paths:
+            x = self._load(p)
+            if len(x) < 0.4 * 16000:     # Whisper makes up a sentence for silence
+                continue
+            ck = f'{os.path.relpath(p, OUT)}|{os.path.getsize(p)}'.replace(os.sep, '/')
+            if ck not in self.cache:
+                with throttle.work():
+                    self.cache[ck] = self.asr({'raw': x.astype(np.float32), 'sampling_rate': 16000},
+                                              generate_kwargs={'language': 'zh', 'task': 'transcribe'})['text'].strip()
+            e = pick.cer(text, self.cache[ck])
+            score = e + pick.PAUSE_PENALTY * pauses.extra(x, 16000, text)[0] + PITCH_PENALTY * self.semitones_off(x, ref_hz)
+            if best is None or score < best[0]:
+                best = (score, p, e)
+        return best
+
+    def save(self):
+        json.dump(self.cache, open(self.cache_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+
+
+def page():
+    import html
+    import choose_takes
+    choose_takes.OUT = OUT
+    sc = Scorer()
     rng, key, body = random.Random(11), {}, []
     sel = chosen()
     for c in pilot():
         if c['id'] not in sel:
             continue
-        rf = f0_db(pick.trim(audio_io.load_mono(ref_path(c['id'], sel[c['id']]), 16000), 16000))[0]
-        ref_hz = float(np.median(rf[rf > 0]))
+        ref_hz = sc.ref_hz(ref_path(c['id'], sel[c['id']]))
         body.append(f'<tr><td colspan=4><h2>{html.escape(c["name"])}</h2>'
                     f'<b>造出来的参考音</b> <audio controls preload=none src="{choose_takes.mp3(c["id"] + "_ref.mp3", ref_path(c["id"], sel[c["id"]]))}"></audio></td></tr>')
         for n, text in enumerate(c['lines'], 1):
             a, cols = f'{c["id"]}_{n}', {}
             for route in ('qwen', 'index'):
-                best = None
-                for p in sorted(glob.glob(os.path.join(OUT, c['id'], route, f'{n}_*.wav'))):
-                    x = pick.trim(audio_io.load_mono(p, 16000), 16000)
-                    if len(x) < 0.4 * 16000:     # Whisper makes up a sentence for silence
-                        continue
-                    ck = f'{c["id"]}/{route}/{os.path.basename(p)}|{os.path.getsize(p)}'
-                    if ck not in cache:
-                        with throttle.work():
-                            cache[ck] = asr({'raw': x.astype(np.float32), 'sampling_rate': 16000},
-                                            generate_kwargs={'language': 'zh', 'task': 'transcribe'})['text'].strip()
-                    e = pick.cer(text, cache[ck])
-                    # reads right first; among takes that do, the one that keeps the character's pitch
-                    score = e + pick.PAUSE_PENALTY * pauses.extra(x, 16000, text)[0] + PITCH_PENALTY * semitones_off(x, ref_hz)
-                    if best is None or score < best[0]:
-                        best = (score, p, e)
+                best = sc.best(sorted(glob.glob(os.path.join(OUT, c['id'], route, f'{n}_*.wav'))), text, ref_hz)
                 if best:
                     cols[route] = best[1]
                     print(f'{a} {route} {os.path.basename(best[1])} cer={best[2]:.2f}', flush=True)
@@ -246,7 +307,7 @@ def page():
                                        for v in ('A', 'B', '差不多'))
             body.append(f'<tr><td class=zh>{html.escape(text)}</td>{players}'
                         f'<td><div>更像这个人物：{radios("人设")}</div><div>语速更合适：{radios("语速")}</div></td></tr>')
-    json.dump(cache, open(cache_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+    sc.save()
     json.dump(key, open(os.path.join(OUT, 'key.json'), 'w', encoding='utf-8'), indent=1)
     doc = (f'<!doctype html><meta charset=utf-8><title>原创角色配音盲测</title>{STYLE}<h1>原创角色配音盲测（{len(key)} 句）</h1>'
            '<p>每个角色先听「造出来的参考音」，再听每句的 A / B：两种方法用同一个音色配的，顺序每句打乱。'
@@ -261,13 +322,19 @@ def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
     for name, takes in (('design', 4), ('clone', 3), ('index', 3)):
-        sub.add_parser(name).add_argument('--takes', type=int, default=takes)
+        p = sub.add_parser(name)
+        p.add_argument('--takes', type=int, default=takes)
+        if name != 'design':
+            p.add_argument('--trial', action='store_true', help='dub the open candidates\' first line (refpage shows it)')
     sub.add_parser('refpage')
     sub.add_parser('choose').add_argument('pairs', nargs='+', help='id=k, e.g. hale=2')
     sub.add_parser('page')
     args = ap.parse_args()
-    if args.cmd in ('design', 'clone', 'index'):
-        globals()[args.cmd](args.takes)
+    if args.cmd == 'design':
+        design(args.takes)
+    elif args.cmd in ('clone', 'index'):
+        jobs = trial_jobs('qwen' if args.cmd == 'clone' else 'index') if args.trial else None
+        globals()[args.cmd](args.takes, jobs)
     elif args.cmd == 'choose':
         choose(args.pairs)
     else:

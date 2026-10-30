@@ -18,6 +18,7 @@
 
 /lines/*
 !/lines/GLOSSARY.md
+!/lines/campaign/
 /work/*
 !/work/movie_offsets.json
 !/work/terms/
