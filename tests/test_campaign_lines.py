@@ -4,7 +4,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-from campaign_lines import match, spoken, todo   # noqa: E402
+from campaign_lines import current, match, spoken, todo   # noqa: E402
 
 PLAN = {'简报': [{'司令': '按计划办。'}, {'沃斯': '补充一句。'}],
         '段': [{'名': '会场', '事件': [{'时机': '交还控制', '台词': [{'沃斯': '冰只撑半分钟。'}]}],
@@ -36,12 +36,22 @@ def test_a_speaker_change_is_a_new_line():
 
 
 def test_todo_redubs_only_changed_text_or_voice():
-    table = {'lines': [dict(id='A4_001', text='按计划办。', voice='allied_commander'),
-                       dict(id='A4_002', text='补充两句。', voice='allied_intel'),
-                       dict(id='A4_003', text='我们的车队被摧毁了。', eva='Aeva_X')]}
-    done = {'A4_001': {'text': '按计划办。', 'voice': 'allied_commander'},
-            'A4_002': {'text': '补充一句。', 'voice': 'allied_intel'}}
+    table = {'lines': [dict(id='A4_001', text={'zh': '按计划办。'}, voice='allied_commander'),
+                       dict(id='A4_002', text={'zh': '补充两句。'}, voice='allied_intel'),
+                       dict(id='A4_003', text={'zh': '关键单位损失。'}, eva='Aeva_X')]}
+    done = {'zh': {'A4_001': {'text': '按计划办。', 'voice': 'allied_commander'},
+                   'A4_002': {'text': '补充一句。', 'voice': 'allied_intel'}}}
     assert [o['id'] for o in todo(table, done)] == ['A4_002']
+
+
+def test_each_language_is_dubbed_on_its_own():
+    table = {'lines': [dict(id='A4_001', text={'zh': '按计划办。', 'en': 'Stick to the plan.'}, voice='allied_commander'),
+                       dict(id='A4_002', text={'zh': '补充一句。'}, voice='allied_intel')]}
+    done = {'zh': {'A4_001': {'text': '按计划办。', 'voice': 'allied_commander'}}}
+    assert [o['id'] for o in todo(table, done, 'zh')] == ['A4_002']
+    assert [o['id'] for o in todo(table, done, 'en')] == ['A4_001']      # no English text, nothing to dub
+    assert [o['id'] for o in current(table, done, 'zh')] == ['A4_001']
+    assert current(table, done, 'en') == []
 
 
 if __name__ == '__main__':

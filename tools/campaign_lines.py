@@ -3,18 +3,21 @@ rewrite of the script re-dubs only the lines it changed (docs/campaign_voice.md 
 
   python -I -X utf8 tools/campaign_lines.py sync [a4 s1 ...]   -> lines/campaign/<level>.json (every level by default);
                                                                  prints what is new, changed and gone
-  python -I -X utf8 tools/campaign_lines.py status             -> per level: lines, who says them, what needs dubbing
+  python -I -X utf8 tools/campaign_lines.py status [--lang zh] -> per level: lines, who says them, what needs dubbing
   ix=third_party/index-tts/.venv/Scripts/python.exe  qw=third_party/qwen3-tts/.venv/Scripts/python.exe
-  $ix -I -X utf8 tools/campaign_lines.py dub index [--takes 3] [--ids A4_004 ...] [--sample 3]
-  $qw -I -X utf8 tools/campaign_lines.py dub qwen  [...]       -> work/campaign/takes/<level>/<id>_<text hash>_<k>.wav, the
-                                                                 lines that need it of the characters on that route
-  $qw -I -X utf8 tools/campaign_lines.py pick [--ids ...]      -> work/campaign/<level>/CNV_<id>.wav + manifest.json,
+  $ix -I -X utf8 tools/campaign_lines.py dub index [--takes 3] [--ids A4_004 ...] [--sample 3] [--lang zh]
+  $qw -I -X utf8 tools/campaign_lines.py dub qwen  [...]       -> work/campaign/takes/<lang>/<level>/<id>_<hash>_<k>.wav,
+                                                                 the lines that need it of the characters on that route
+  $qw -I -X utf8 tools/campaign_lines.py pick [--ids ...]      -> work/campaign/<lang>/<level>/CNV_<id>.wav + manifest.json,
                                                                  done.json (the best take of each, as voice_design.Scorer)
-  python -I -X utf8 tools/campaign_lines.py listen             -> work/campaign/listen.html (every dubbed line, to hear)
+  python -I -X utf8 tools/campaign_lines.py listen [--lang zh] -> work/campaign/<lang>/listen.html (every dubbed line)
 --sample N: only N lines per voice, spread over the levels (a few lines to hear a voice in its real script).
 
 A line's id (A4_007) stays with it while its text is edited, moved within the level, or its speaker kept; a removed
-line's id is retired, never given to another line. Its in-game event is CNV_<id> (CNV_A4_007).
+line's id is retired, never given to another line. Its in-game event is CNV_<id> (CNV_A4_007), the same in every
+language: a line holds its text per language (text: {zh: ...}), and its audio is made, kept and shipped per language
+(an English version would be a patch pack of its own, 总控 2026-10-29). The flow scripts are Chinese; a line's other
+languages are dropped when its Chinese text changes (they were translated from the old one).
 
 播报 (the announcer) lines that read the same as a retail announcer line of the level's side (lines/eva_zh.json) are
 played as that retail event and not dubbed: `eva` names it.
@@ -33,7 +36,8 @@ FLOW = os.path.join(os.path.dirname(ROOT), 'RA3-CampaignLab', 'docs', 'design', 
 TABLE = os.path.join(ROOT, 'lines', 'campaign')
 PILOT = os.path.join(ROOT, 'work', 'voice_design', 'pilot.json')
 WORK = os.path.join(ROOT, 'work', 'campaign')
-DONE = os.path.join(WORK, 'done.json')     # {id: {text, voice}} of the audio made
+DONE = os.path.join(WORK, 'done.json')     # {lang: {id: {text, voice}}} of the audio made
+SOURCE = 'zh'                               # the language of the flow scripts
 ANNOUNCER = '播报'
 EVA_PREFIX = {'盟军': 'Aeva_', '苏联': 'Seva_', '帝国': 'Ieva_'}
 PUNCT = re.compile(r'[\s，。！？、；：…—“”‘’"\'.,!?]')
@@ -108,8 +112,11 @@ def sync(level):
     tag = str(p['关']).upper()
     path = os.path.join(TABLE, f'{level}.json')
     table = json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {'lines': [], 'retired': []}
+    for o in table['lines']:            # tables written before the language column (2026-10-29)
+        if isinstance(o['text'], str):
+            o['text'] = {SOURCE: o['text']}
     new = list(spoken(p))
-    ids = match(table['lines'], new)
+    ids = match([{**o, 'text': o['text'][SOURCE]} for o in table['lines']], new)
     used = [int(x.split('_')[-1]) for x in [o['id'] for o in table['lines']] + table['retired']]
     nxt = max(used, default=0) + 1
     eva, cast = eva_lines(p.get('阵营')), voices()
@@ -118,7 +125,10 @@ def sync(level):
     for (where, n, who, text), lid in zip(new, ids):
         if lid is None:
             lid, nxt = f'{tag}_{nxt:03d}', nxt + 1
-        line = dict(id=lid, where=where, n=n, who=who, text=text)
+        old = before.get(lid)
+        texts = dict(old['text']) if old and old['text'][SOURCE] == text else {}
+        texts[SOURCE] = text
+        line = dict(id=lid, where=where, n=n, who=who, text=texts)
         if who == ANNOUNCER and PUNCT.sub('', text) in eva:
             line['eva'] = eva[PUNCT.sub('', text)]
         elif (who, p.get('阵营')) in cast or who in cast:
@@ -132,43 +142,62 @@ def sync(level):
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
     for o in lines:
-        b = before.get(o['id'])
+        b, s = before.get(o['id']), o['text'][SOURCE]
         if b is None:
-            print(f'  新 {o["id"]} {o["who"]}: {o["text"]}')
-        elif b['text'] != o['text'] or b['who'] != o['who']:
-            print(f'  改 {o["id"]} {o["who"]}: {b["text"]} -> {o["text"]}')
+            print(f'  新 {o["id"]} {o["who"]}: {s}')
+        elif b['text'][SOURCE] != s or b['who'] != o['who']:
+            print(f'  改 {o["id"]} {o["who"]}: {b["text"][SOURCE]} -> {s}'
+                  + (f'（{"、".join(sorted(set(b["text"]) - {SOURCE}))} 要重译）' if set(b['text']) - {SOURCE} else ''))
     for g in gone:
-        print(f'  删 {g} {before[g]["who"]}: {before[g]["text"]}')
+        print(f'  删 {g} {before[g]["who"]}: {before[g]["text"][SOURCE]}')
     print(f'{level}: {len(lines)} 句 -> {path}')
     return out
 
 
-def todo(table, done):
-    """The lines of a table that need (re)dubbing: a voice, and no audio made for this text in this voice."""
-    return [o for o in table['lines'] if o.get('voice') and done.get(o['id']) != {'text': o['text'], 'voice': o['voice']}]
+def load_done():
+    return json.load(open(DONE, encoding='utf-8')) if os.path.exists(DONE) else {}
 
 
-def status():
-    done = json.load(open(DONE, encoding='utf-8')) if os.path.exists(DONE) else {}
-    for path in sorted(glob.glob(os.path.join(TABLE, '*.json'))):
-        t = json.load(open(path, encoding='utf-8'))
+def made(o, lang):
+    """The audio record a line's text and voice in `lang` would have."""
+    return {'text': o['text'].get(lang), 'voice': o.get('voice')}
+
+
+def todo(table, done, lang=SOURCE):
+    """The lines of a table that need (re)dubbing in `lang`: a voice, a text in that language, and no audio made for
+    this text in this voice. done: {lang: {id: {text, voice}}}."""
+    have = done.get(lang, {})
+    return [o for o in table['lines'] if o.get('voice') and o['text'].get(lang) and have.get(o['id']) != made(o, lang)]
+
+
+def status(lang=SOURCE):
+    done = load_done()
+    for t in tables():
         by = {}
         for o in t['lines']:
             by[o['who']] = by.get(o['who'], 0) + 1
         eva = sum(1 for o in t['lines'] if o.get('eva'))
         nobody = sorted({o['who'] for o in t['lines'] if not o.get('voice') and not o.get('eva')})
+        untranslated = sum(1 for o in t['lines'] if not o['text'].get(lang))
         print(f'{t["level"]}: {len(t["lines"])} 句（' + '、'.join(f'{k} {v}' for k, v in by.items()) + '）')
-        print(f'  要配 {len(todo(t, done))} 句；播报用原版 {eva} 句' + (f'；还没有声线：{"、".join(nobody)}' if nobody else ''))
+        print(f'  [{lang}] 要配 {len(todo(t, done, lang))} 句；播报用原版 {eva} 句'
+              + (f'；没有这种语言的文本 {untranslated} 句' if untranslated else '')
+              + (f'；还没有声线：{"、".join(nobody)}' if nobody else ''))
 
 
 def tables():
-    return [json.load(open(p, encoding='utf-8')) for p in sorted(glob.glob(os.path.join(TABLE, '*.json')))]
+    out = [json.load(open(p, encoding='utf-8')) for p in sorted(glob.glob(os.path.join(TABLE, '*.json')))]
+    for t in out:
+        for o in t['lines']:
+            if isinstance(o['text'], str):  # tables written before the language column (2026-10-29)
+                o['text'] = {SOURCE: o['text']}
+    return out
 
 
-def wanted(ids=None, sample=None):
+def wanted(ids=None, sample=None, lang=SOURCE):
     """[(level, line)] that need dubbing: those of `ids`, or with `sample` N per voice spread over the levels."""
-    done = json.load(open(DONE, encoding='utf-8')) if os.path.exists(DONE) else {}
-    out = [(t['level'], o) for t in tables() for o in todo(t, done)]
+    done = load_done()
+    out = [(t['level'], o) for t in tables() for o in todo(t, done, lang)]
     if ids:
         out = [x for x in out if x[1]['id'] in ids]
     if sample:
@@ -180,117 +209,128 @@ def wanted(ids=None, sample=None):
     return out
 
 
-def take_stem(level, o):
-    h = hashlib.sha1(f'{o["voice"]}|{o["text"]}'.encode('utf-8')).hexdigest()[:6]
-    return os.path.join(WORK, 'takes', level, f'{o["id"]}_{h}')
+def take_stem(level, o, lang):
+    h = hashlib.sha1(f'{o["voice"]}|{o["text"][lang]}'.encode('utf-8')).hexdigest()[:6]
+    return os.path.join(WORK, 'takes', lang, level, f'{o["id"]}_{h}')
 
 
-def dub(route, takes, ids=None, sample=None):
+def delivered(level, lang):
+    return os.path.join(WORK, lang, level)
+
+
+def dub(route, takes, ids=None, sample=None, lang=SOURCE):
     import voice_design as vd
     chars, sel = {c['id']: c for c in vd.pilot()}, vd.chosen()
-    jobs = [(f'{take_stem(lv, o)}_{k}.wav', vd.BASE_SEED + k, chars[o['voice']], vd.ref_path(o['voice'], sel[o['voice']]),
-             o['text'])
-            for lv, o in wanted(ids, sample) if o['voice'] in sel and chars[o['voice']].get('route', 'index') == route
+    todo_ = wanted(ids, sample, lang)
+    jobs = [(f'{take_stem(lv, o, lang)}_{k}.wav', vd.BASE_SEED + k, chars[o['voice']],
+             vd.ref_path(o['voice'], sel[o['voice']]), o['text'][lang])
+            for lv, o in todo_ if o['voice'] in sel and chars[o['voice']].get('route', 'index') == route
             for k in range(takes)]
-    missing = sorted({o['voice'] for _, o in wanted(ids, sample) if o['voice'] not in sel})
+    missing = sorted({o['voice'] for _, o in todo_ if o['voice'] not in sel})
     if missing:
         print('no voice chosen yet, skipped:', ', '.join(missing))
     print(f'{len(jobs)} takes on {route}', flush=True)
     getattr(vd, 'clone' if route == 'qwen' else 'index')(takes, jobs)
 
 
-def pick(ids=None, sample=None):
+def pick(ids=None, sample=None, lang=SOURCE):
     import shutil
     import soundfile as sf
     import voice_design as vd
     sc = vd.Scorer(os.path.join(WORK, 'asr_cache.json'))
     sel = vd.chosen()
-    done = json.load(open(DONE, encoding='utf-8')) if os.path.exists(DONE) else {}
+    done = load_done()
+    have = done.setdefault(lang, {})
     hz = {}
-    for lv, o in wanted(ids, sample):
-        paths = sorted(glob.glob(take_stem(lv, o) + '_*.wav'))
+    for lv, o in wanted(ids, sample, lang):
+        paths = sorted(glob.glob(take_stem(lv, o, lang) + '_*.wav'))
         if not paths or o['voice'] not in sel:
             continue
         if o['voice'] not in hz:
             hz[o['voice']] = sc.ref_hz(vd.ref_path(o['voice'], sel[o['voice']]))
-        best = sc.best(paths, o['text'], hz[o['voice']])
+        best = sc.best(paths, o['text'][lang], hz[o['voice']])
         if not best:
             print(f'{o["id"]}: no usable take', flush=True)
             continue
-        dst = os.path.join(WORK, lv, f'CNV_{o["id"]}.wav')
+        dst = os.path.join(delivered(lv, lang), f'CNV_{o["id"]}.wav')
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(best[1], dst)
-        done[o['id']] = {'text': o['text'], 'voice': o['voice']}
+        have[o['id']] = made(o, lang)
         print(f'{o["id"]} {os.path.basename(best[1])} cer={best[2]:.2f}', flush=True)
     sc.save()
     json.dump(done, open(DONE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     for t in tables():                  # each level's manifest: every line that can be played now
         man = []
-        for o in current(t, done):
+        for o in current(t, done, lang):
             if o.get('eva'):
-                man.append({'eva': o['eva'], 'who': o['who'], 'text': o['text']})
+                man.append({'eva': o['eva'], 'who': o['who'], 'text': o['text'].get(lang, '')})
             else:
-                man.append({'event': f'CNV_{o["id"]}', 'who': o['who'], 'text': o['text'],
-                            'seconds': round(sf.info(os.path.join(WORK, t['level'], f'CNV_{o["id"]}.wav')).duration, 2)})
+                man.append({'event': f'CNV_{o["id"]}', 'who': o['who'], 'text': o['text'][lang], 'seconds': round(
+                    sf.info(os.path.join(delivered(t['level'], lang), f'CNV_{o["id"]}.wav')).duration, 2)})
         if man:
-            json.dump(man, open(os.path.join(WORK, t['level'], 'manifest.json'), 'w', encoding='utf-8'),
+            os.makedirs(delivered(t['level'], lang), exist_ok=True)
+            json.dump(man, open(os.path.join(delivered(t['level'], lang), 'manifest.json'), 'w', encoding='utf-8'),
                       ensure_ascii=False, indent=1)
 
 
-def current(t, done):
-    """The lines of a table with audio for their text and voice now, or played as a retail announcer line."""
-    return [o for o in t['lines'] if o.get('eva') or (o.get('voice') and done.get(o['id']) == {'text': o['text'], 'voice': o['voice']})]
+def current(t, done, lang=SOURCE):
+    """The lines of a table with audio in `lang` for their text and voice now, or played as a retail announcer line."""
+    have = done.get(lang, {})
+    return [o for o in t['lines'] if o.get('eva') or (o.get('voice') and o['text'].get(lang)
+                                                      and have.get(o['id']) == made(o, lang))]
 
 
-def listen():
-    """work/campaign/listen.html: every dubbed line of every level, to hear (mp3s next to it)."""
+def listen(lang=SOURCE):
+    """work/campaign/<lang>/listen.html: every dubbed line of every level, to hear (mp3s next to it)."""
     import html
     import choose_takes
     import voice_design as vd
-    choose_takes.OUT = WORK
+    out = os.path.join(WORK, lang)
+    choose_takes.OUT = out
     names = {c['id']: c['name'] for c in vd.pilot()}
-    done = json.load(open(DONE, encoding='utf-8')) if os.path.exists(DONE) else {}
+    done = load_done()
     rows = []
     for t in tables():
-        for o in current(t, done):
+        for o in current(t, done, lang):
             if o.get('eva'):
                 continue
-            src = choose_takes.mp3(f'CNV_{o["id"]}.mp3', os.path.join(WORK, t['level'], f'CNV_{o["id"]}.wav'))
-            rows.append(f'<tr><td>{html.escape(names[o["voice"]])}</td><td class=zh>{html.escape(o["text"])}</td>'
+            src = choose_takes.mp3(f'CNV_{o["id"]}.mp3', os.path.join(delivered(t['level'], lang), f'CNV_{o["id"]}.wav'))
+            rows.append(f'<tr><td>{html.escape(names[o["voice"]])}</td><td class=zh>{html.escape(o["text"][lang])}</td>'
                         f'<td><audio controls preload=none src="{src}"></audio></td>'
                         f'<td class=mut>{o["id"]} · {html.escape(o["where"])}</td></tr>')
     doc = (f'<!doctype html><meta charset=utf-8><title>自制战役配音</title>{vd.STYLE}<h1>自制战役台词试听（{len(rows)} 句）</h1>'
-           '<p>台词取自关卡线的流程剧本（还没定稿），每句配三遍、自动挑出读得最准的一遍。听人设和语速对不对。</p>'
+           '<p>台词取自关卡线的流程剧本，每句配三遍、自动挑出读得最准的一遍。听人设和语速对不对。</p>'
            f'<table>{"".join(rows)}</table>')
-    open(os.path.join(WORK, 'listen.html'), 'w', encoding='utf-8').write(doc)
-    print('->', os.path.join(WORK, 'listen.html'))
+    os.makedirs(out, exist_ok=True)
+    open(os.path.join(out, 'listen.html'), 'w', encoding='utf-8').write(doc)
+    print('->', os.path.join(out, 'listen.html'))
 
 
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('sync').add_argument('levels', nargs='*')
-    sub.add_parser('status')
-    sub.add_parser('listen')
-    for name in ('dub', 'pick'):
+    for name in ('status', 'listen', 'dub', 'pick'):
         p = sub.add_parser(name)
+        p.add_argument('--lang', default=SOURCE)
         if name == 'dub':
             p.add_argument('route', choices=('index', 'qwen'))
             p.add_argument('--takes', type=int, default=3)
-        p.add_argument('--ids', nargs='*')
-        p.add_argument('--sample', type=int)
+        if name in ('dub', 'pick'):
+            p.add_argument('--ids', nargs='*')
+            p.add_argument('--sample', type=int)
     args = ap.parse_args()
     if args.cmd == 'sync':
         for lv in args.levels or levels():
             sync(lv)
     elif args.cmd == 'dub':
-        dub(args.route, args.takes, args.ids, args.sample)
+        dub(args.route, args.takes, args.ids, args.sample, args.lang)
     elif args.cmd == 'pick':
-        pick(args.ids, args.sample)
+        pick(args.ids, args.sample, args.lang)
     elif args.cmd == 'listen':
-        listen()
+        listen(args.lang)
     else:
-        status()
+        status(args.lang)
 
 
 if __name__ == '__main__':

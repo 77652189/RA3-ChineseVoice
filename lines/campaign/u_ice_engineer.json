@@ -9,7 +9,9 @@
    "where": "voiceSelect",
    "n": 0,
    "who": "冰幕工兵",
-   "text": "冰幕工兵，待命。",
+   "text": {
+    "zh": "冰幕工兵，待命。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -17,7 +19,9 @@
    "where": "voiceSelect",
    "n": 1,
    "who": "冰幕工兵",
-   "text": "时间掐好了吗？",
+   "text": {
+    "zh": "时间掐好了吗？"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -25,7 +29,9 @@
    "where": "voiceSelect",
    "n": 2,
    "who": "冰幕工兵",
-   "text": "说吧，冻哪儿？",
+   "text": {
+    "zh": "说吧，冻哪儿？"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -33,7 +39,9 @@
    "where": "voiceSelect",
    "n": 3,
    "who": "冰幕工兵",
-   "text": "我在，长官。",
+   "text": {
+    "zh": "我在，长官。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -41,7 +49,9 @@
    "where": "voiceSelect",
    "n": 4,
    "who": "冰幕工兵",
-   "text": "别急，先算一下。",
+   "text": {
+    "zh": "别急，先算一下。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -49,7 +59,9 @@
    "where": "voiceSelect",
    "n": 5,
    "who": "冰幕工兵",
-   "text": "冰机预热好了。",
+   "text": {
+    "zh": "冰机预热好了。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -57,7 +69,9 @@
    "where": "voiceSelect",
    "n": 6,
    "who": "冰幕工兵",
-   "text": "时间够用。",
+   "text": {
+    "zh": "时间够用。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -65,7 +79,9 @@
    "where": "voiceSelect",
    "n": 7,
    "who": "冰幕工兵",
-   "text": "哪个路口？",
+   "text": {
+    "zh": "哪个路口？"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -73,7 +89,9 @@
    "where": "voiceSelect",
    "n": 8,
    "who": "冰幕工兵",
-   "text": "别急，冰比你还急。",
+   "text": {
+    "zh": "别急，冰比你还急。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -81,7 +99,9 @@
    "where": "voiceSelect",
    "n": 9,
    "who": "冰幕工兵",
-   "text": "我只管冻，不管打。",
+   "text": {
+    "zh": "我只管冻，不管打。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -89,7 +109,9 @@
    "where": "voiceSelect",
    "n": 10,
    "who": "冰幕工兵",
-   "text": "这温度，正合适。",
+   "text": {
+    "zh": "这温度，正合适。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -97,7 +119,9 @@
    "where": "voiceSelectUnderFire",
    "n": 0,
    "who": "冰幕工兵",
-   "text": "我没武器！",
+   "text": {
+    "zh": "我没武器！"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -105,7 +129,9 @@
    "where": "voiceSelectUnderFire",
    "n": 1,
    "who": "冰幕工兵",
-   "text": "冰墙还没好！掩护我！",
+   "text": {
+    "zh": "冰墙还没好！掩护我！"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -113,7 +139,9 @@
    "where": "voiceSelectUnderFire",
    "n": 2,
    "who": "冰幕工兵",
-   "text": "别打断我，正冻着呢！",
+   "text": {
+    "zh": "别打断我，正冻着呢！"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -121,7 +149,9 @@
    "where": "voiceSelectUnderFire",
    "n": 3,
    "who": "冰幕工兵",
-   "text": "救命！我只是个技术员！",
+   "text": {
+    "zh": "救命！我只是个技术员！"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -129,7 +159,9 @@
    "where": "voiceMove",
    "n": 0,
    "who": "冰幕工兵",
-   "text": "收到。",
+   "text": {
+    "zh": "收到。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -137,7 +169,9 @@
    "where": "voiceMove",
    "n": 1,
    "who": "冰幕工兵",
-   "text": "路上算着时间。",
+   "text": {
+    "zh": "路上算着时间。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -145,7 +179,9 @@
    "where": "voiceMove",
    "n": 2,
    "who": "冰幕工兵",
-   "text": "走，别让冰等人。",
+   "text": {
+    "zh": "走，别让冰等人。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -153,7 +189,9 @@
    "where": "voiceMove",
    "n": 3,
    "who": "冰幕工兵",
-   "text": "这就过去。",
+   "text": {
+    "zh": "这就过去。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -161,7 +199,9 @@
    "where": "voiceMove",
    "n": 4,
    "who": "冰幕工兵",
-   "text": "明白，长官。",
+   "text": {
+    "zh": "明白，长官。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -169,7 +209,9 @@
    "where": "voiceMove",
    "n": 5,
    "who": "冰幕工兵",
-   "text": "准时到。",
+   "text": {
+    "zh": "准时到。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -177,7 +219,9 @@
    "where": "voiceMoveLandToWater",
    "n": 0,
    "who": "冰幕工兵",
-   "text": "水里可冻不了墙。",
+   "text": {
+    "zh": "水里可冻不了墙。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -185,7 +229,9 @@
    "where": "voiceMoveLandToWater",
    "n": 1,
    "who": "冰幕工兵",
-   "text": "好凉……我是说，好。",
+   "text": {
+    "zh": "好凉……我是说，好。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -193,7 +239,9 @@
    "where": "voiceMoveLandToWater",
    "n": 2,
    "who": "冰幕工兵",
-   "text": "下水了，设备防水。",
+   "text": {
+    "zh": "下水了，设备防水。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -201,7 +249,9 @@
    "where": "voiceMoveLandToWater",
    "n": 3,
    "who": "冰幕工兵",
-   "text": "希望这水别结冰。",
+   "text": {
+    "zh": "希望这水别结冰。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -209,7 +259,9 @@
    "where": "voiceMoveWaterToLand",
    "n": 0,
    "who": "冰幕工兵",
-   "text": "上岸，干活。",
+   "text": {
+    "zh": "上岸，干活。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -217,7 +269,9 @@
    "where": "voiceMoveWaterToLand",
    "n": 1,
    "who": "冰幕工兵",
-   "text": "总算回到硬地上了。",
+   "text": {
+    "zh": "总算回到硬地上了。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -225,7 +279,9 @@
    "where": "voiceMoveWaterToLand",
    "n": 2,
    "who": "冰幕工兵",
-   "text": "设备进水了，问题不大。",
+   "text": {
+    "zh": "设备进水了，问题不大。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -233,7 +289,9 @@
    "where": "voiceMoveWaterToLand",
    "n": 3,
    "who": "冰幕工兵",
-   "text": "上岸了，冻哪儿？",
+   "text": {
+    "zh": "上岸了，冻哪儿？"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -241,7 +299,9 @@
    "where": "voiceCapture",
    "n": 0,
    "who": "冰幕工兵",
-   "text": "让我看看线路。",
+   "text": {
+    "zh": "让我看看线路。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -249,7 +309,9 @@
    "where": "voiceCapture",
    "n": 1,
    "who": "冰幕工兵",
-   "text": "这栋楼归我们了。",
+   "text": {
+    "zh": "这栋楼归我们了。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -257,7 +319,9 @@
    "where": "voiceCapture",
    "n": 2,
    "who": "冰幕工兵",
-   "text": "拆开，接上，完事。",
+   "text": {
+    "zh": "拆开，接上，完事。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -265,7 +329,9 @@
    "where": "voiceCapture",
    "n": 3,
    "who": "冰幕工兵",
-   "text": "进去了。",
+   "text": {
+    "zh": "进去了。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -273,7 +339,9 @@
    "where": "voiceCapture",
    "n": 4,
    "who": "冰幕工兵",
-   "text": "很快就好。",
+   "text": {
+    "zh": "很快就好。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -281,7 +349,9 @@
    "where": "voiceCreated",
    "n": 0,
    "who": "冰幕工兵",
-   "text": "冰幕工兵报到。",
+   "text": {
+    "zh": "冰幕工兵报到。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -289,7 +359,9 @@
    "where": "voiceCreated",
    "n": 1,
    "who": "冰幕工兵",
-   "text": "冰机加满了，随时开工。",
+   "text": {
+    "zh": "冰机加满了，随时开工。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -297,7 +369,9 @@
    "where": "voiceGarrison",
    "n": 0,
    "who": "冰幕工兵",
-   "text": "进屋暖和暖和。",
+   "text": {
+    "zh": "进屋暖和暖和。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -305,7 +379,9 @@
    "where": "voiceGarrison",
    "n": 1,
    "who": "冰幕工兵",
-   "text": "好主意，外面太冷。",
+   "text": {
+    "zh": "好主意，外面太冷。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -313,7 +389,9 @@
    "where": "voiceGarrison",
    "n": 2,
    "who": "冰幕工兵",
-   "text": "我守着门。",
+   "text": {
+    "zh": "我守着门。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -321,7 +399,9 @@
    "where": "voiceRepair",
    "n": 0,
    "who": "冰幕工兵",
-   "text": "修理中。",
+   "text": {
+    "zh": "修理中。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -329,7 +409,9 @@
    "where": "voiceRepair",
    "n": 1,
    "who": "冰幕工兵",
-   "text": "小毛病。",
+   "text": {
+    "zh": "小毛病。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -337,7 +419,9 @@
    "where": "voiceRepair",
    "n": 2,
    "who": "冰幕工兵",
-   "text": "交给我。",
+   "text": {
+    "zh": "交给我。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -345,7 +429,9 @@
    "where": "iceWall",
    "n": 0,
    "who": "冰幕工兵",
-   "text": "冻上了，开始计时。",
+   "text": {
+    "zh": "冻上了，开始计时。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -353,7 +439,9 @@
    "where": "iceWall",
    "n": 1,
    "who": "冰幕工兵",
-   "text": "冰墙起来了，别指望它待太久。",
+   "text": {
+    "zh": "冰墙起来了，别指望它待太久。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -361,7 +449,9 @@
    "where": "iceWall",
    "n": 2,
    "who": "冰幕工兵",
-   "text": "封口，计时开始。",
+   "text": {
+    "zh": "封口，计时开始。"
+   },
    "voice": "ice_engineer"
   },
   {
@@ -369,7 +459,9 @@
    "where": "iceWall",
    "n": 3,
    "who": "冰幕工兵",
-   "text": "冻好了，时间不多。",
+   "text": {
+    "zh": "冻好了，时间不多。"
+   },
    "voice": "ice_engineer"
   }
  ],
