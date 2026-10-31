@@ -12,5 +12,6 @@
  "hale_aide": 0,
  "allied_eva": 1,
  "soviet_eva": 2,
- "empire_eva": 1
+ "empire_eva": 1,
+ "ice_engineer": 0
 }
