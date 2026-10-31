@@ -8,7 +8,7 @@ rewrite of the script re-dubs only the lines it changed (docs/campaign_voice.md 
   $ix -I -X utf8 tools/campaign_lines.py dub index [--takes 3] [--ids A4_004 ...] [--sample 3] [--lang zh]
   $qw -I -X utf8 tools/campaign_lines.py dub qwen  [...]       -> work/campaign/takes/<lang>/<level>/<id>_<hash>_<k>.wav,
                                                                  the lines that need it of the characters on that route
-  $qw -I -X utf8 tools/campaign_lines.py pick [--ids ...]      -> work/campaign/<lang>/<level>/CNV_<id>.wav + manifest.json,
+  python -I -X utf8 tools/campaign_lines.py pick [--ids ...]   -> work/campaign/<lang>/<level>/CNV_<id>.wav + manifest.json,
                                                                  done.json (the best take of each, as voice_design.Scorer)
   python -I -X utf8 tools/campaign_lines.py listen [--lang zh] -> work/campaign/<lang>/listen.html (every dubbed line)
 --sample N: only N lines per voice, spread over the levels (a few lines to hear a voice in its real script).
@@ -235,9 +235,9 @@ def dub(route, takes, ids=None, sample=None, lang=SOURCE):
 
 def pick(ids=None, sample=None, lang=SOURCE):
     import shutil
-    import soundfile as sf
+    import wave
     import voice_design as vd
-    sc = vd.Scorer(os.path.join(WORK, 'asr_cache.json'))
+    sc = vd.Scorer(os.path.join(WORK, 'asr_cache.json'))   # needs pypinyin: the system python, not the model venvs
     sel = vd.chosen()
     done = load_done()
     have = done.setdefault(lang, {})
@@ -265,12 +265,23 @@ def pick(ids=None, sample=None, lang=SOURCE):
             if o.get('eva'):
                 man.append({'eva': o['eva'], 'who': o['who'], 'text': o['text'].get(lang, '')})
             else:
-                man.append({'event': f'CNV_{o["id"]}', 'who': o['who'], 'text': o['text'][lang], 'seconds': round(
-                    sf.info(os.path.join(delivered(t['level'], lang), f'CNV_{o["id"]}.wav')).duration, 2)})
+                with wave.open(os.path.join(delivered(t['level'], lang), f'CNV_{o["id"]}.wav')) as w:
+                    seconds = round(w.getnframes() / w.getframerate(), 2)
+                e = {'event': f'CNV_{o["id"]}', 'who': o['who'], 'text': o['text'][lang], 'seconds': seconds}
+                if t.get('unit'):       # a unit's voice: the lines of one kind are the sounds of one event
+                    e['group'] = unit_event(t['unit'], o['where'])
+                man.append(e)
         if man:
             os.makedirs(delivered(t['level'], lang), exist_ok=True)
             json.dump(man, open(os.path.join(delivered(t['level'], lang), 'manifest.json'), 'w', encoding='utf-8'),
                       ensure_ascii=False, indent=1)
+
+
+def unit_event(unit, kind):
+    """The event a unit's voice lines of one kind share: CNV_IceEngineer + voiceSelect -> CNV_IceEngineer_VoiceSelect,
+    + iceWall -> CNV_IceEngineer_VoiceIceWall."""
+    kind = kind[0].upper() + kind[1:]
+    return f'{unit}_{kind if kind.startswith("Voice") else "Voice" + kind}'
 
 
 def current(t, done, lang=SOURCE):
