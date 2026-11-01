@@ -39,6 +39,8 @@ WORK = os.path.join(ROOT, 'work', 'campaign')
 DONE = os.path.join(WORK, 'done.json')     # {lang: {id: {text, voice}}} of the audio made
 SOURCE = 'zh'                               # the language of the flow scripts
 ANNOUNCER = '播报'
+# the international version's dub language by faction (用户 2026-11-01); the Chinese version dubs everything in zh
+FACTION_LANG = {'盟军': 'en', '未来科技': 'en', '苏联': 'ru', '帝国': 'ja'}
 EVA_PREFIX = {'盟军': 'Aeva_', '苏联': 'Seva_', '帝国': 'Ieva_'}
 PUNCT = re.compile(r'[\s，。！？、；：…—“”‘’"\'.,!?]')
 # a mapping in a list is named by its first key here (a segment by its name, an event by its moment ...)
@@ -174,6 +176,29 @@ def voice_ref(voice, sel):
     return os.path.join(vd.OUT, ref) if ref else vd.ref_path(voice, sel[voice])
 
 
+def cast_factions():
+    """{role key: faction} from the 阵营 column of the flow scripts' cast table (cast.md)."""
+    out = {}
+    with open(os.path.join(FLOW, 'cast.md'), encoding='utf-8') as f:
+        for ln in f:
+            c = [x.strip() for x in ln.strip().strip('|').split('|')]
+            if ln.startswith('|') and len(c) >= 3 and c[2] in FACTION_LANG:
+                out.setdefault(c[0], c[2])
+    return out
+
+
+def voice_lang(t, o):
+    """The language a line is spoken in the international version: its own `voice_lang`, else its speaker's faction,
+    else (announcer, unit voices) the side the level is played from."""
+    return o.get('voice_lang') or FACTION_LANG.get(cast_factions().get(o.get('who')) or t.get('side'))
+
+
+def spoken_in(t, o, lang):
+    """Does `lang`'s audio contain this line? The Chinese version is spoken wholly in zh; any other language only holds
+    the lines of the speakers that speak it."""
+    return lang == SOURCE or voice_lang(t, o) == lang
+
+
 def voice_tag(o):
     """The voice as the audio record keeps it: changing a voice's accent reference dubs its lines again."""
     ref = accent_refs().get(o.get('voice'))
@@ -189,7 +214,8 @@ def todo(table, done, lang=SOURCE):
     """The lines of a table that need (re)dubbing in `lang`: a voice, a text in that language, and no audio made for
     this text in this voice. done: {lang: {id: {text, voice}}}."""
     have = done.get(lang, {})
-    return [o for o in table['lines'] if o.get('voice') and o['text'].get(lang) and have.get(o['id']) != made(o, lang)]
+    return [o for o in table['lines'] if o.get('voice') and spoken_in(table, o, lang) and o['text'].get(lang)
+            and have.get(o['id']) != made(o, lang)]
 
 
 def status(lang=SOURCE):
@@ -200,7 +226,7 @@ def status(lang=SOURCE):
             by[o['who']] = by.get(o['who'], 0) + 1
         eva = sum(1 for o in t['lines'] if o.get('eva'))
         nobody = sorted({o['who'] for o in t['lines'] if not o.get('voice') and not o.get('eva')})
-        untranslated = sum(1 for o in t['lines'] if not o['text'].get(lang))
+        untranslated = sum(1 for o in t['lines'] if spoken_in(t, o, lang) and not o['text'].get(lang))
         print(f'{t["level"]}: {len(t["lines"])} 句（' + '、'.join(f'{k} {v}' for k, v in by.items()) + '）')
         print(f'  [{lang}] 要配 {len(todo(t, done, lang))} 句；播报用原版 {eva} 句'
               + (f'；没有这种语言的文本 {untranslated} 句' if untranslated else '')
@@ -240,7 +266,14 @@ def delivered(level, lang):
     return os.path.join(WORK, lang, level)
 
 
+def need_own_voices(lang):
+    if lang != SOURCE:
+        sys.exit(f'{lang}: the voices of other languages (work/voice_design/{lang}/, docs/campaign_voice.md 7.5) are not '
+                 'wired yet; the zh references would dub them with the wrong voices')
+
+
 def dub(route, takes, ids=None, sample=None, lang=SOURCE):
+    need_own_voices(lang)
     import voice_design as vd
     chars, sel = {c['id']: c for c in vd.pilot()}, vd.chosen()
     todo_ = wanted(ids, sample, lang)
@@ -256,6 +289,7 @@ def dub(route, takes, ids=None, sample=None, lang=SOURCE):
 
 
 def pick(ids=None, sample=None, lang=SOURCE):
+    need_own_voices(lang)
     import shutil
     import wave
     import voice_design as vd
@@ -289,7 +323,8 @@ def pick(ids=None, sample=None, lang=SOURCE):
             else:
                 with wave.open(os.path.join(delivered(t['level'], lang), f'CNV_{o["id"]}.wav')) as w:
                     seconds = round(w.getnframes() / w.getframerate(), 2)
-                e = {'event': f'CNV_{o["id"]}', 'who': o['who'], 'text': o['text'][lang], 'seconds': seconds}
+                e = {'event': f'CNV_{o["id"]}', 'who': o['who'], 'text': o['text'][lang], 'seconds': seconds,
+                     'voice_lang': lang}
                 if t.get('unit'):       # a unit's voice: the lines of one kind are the sounds of one event
                     e['group'] = unit_event(t['unit'], o['where'])
                 man.append(e)
@@ -309,8 +344,9 @@ def unit_event(unit, kind):
 def current(t, done, lang=SOURCE):
     """The lines of a table with audio in `lang` for their text and voice now, or played as a retail announcer line."""
     have = done.get(lang, {})
-    return [o for o in t['lines'] if o.get('eva') or (o.get('voice') and o['text'].get(lang)
-                                                      and have.get(o['id']) == made(o, lang))]
+    return [o for o in t['lines'] if (o.get('eva') and lang == SOURCE) or (o.get('voice') and o['text'].get(lang)
+                                                                         and spoken_in(t, o, lang)
+                                                                         and have.get(o['id']) == made(o, lang))]
 
 
 def listen(lang=SOURCE):

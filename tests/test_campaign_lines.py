@@ -65,13 +65,29 @@ def test_a_new_accent_reference_dubs_the_voice_again():
 
 
 def test_each_language_is_dubbed_on_its_own():
-    table = {'lines': [dict(id='A4_001', text={'zh': '按计划办。', 'en': 'Stick to the plan.'}, voice='allied_commander'),
-                       dict(id='A4_002', text={'zh': '补充一句。'}, voice='allied_intel')]}
+    table = {'side': '盟军', 'lines': [
+        dict(id='A4_001', who='司令', text={'zh': '按计划办。', 'en': 'Stick to the plan.'}, voice='allied_commander'),
+        dict(id='A4_002', who='沃斯', text={'zh': '补充一句。'}, voice='allied_intel')]}
     done = {'zh': {'A4_001': {'text': '按计划办。', 'voice': 'allied_commander'}}}
     assert [o['id'] for o in todo(table, done, 'zh')] == ['A4_002']
     assert [o['id'] for o in todo(table, done, 'en')] == ['A4_001']      # no English text, nothing to dub
     assert [o['id'] for o in current(table, done, 'zh')] == ['A4_001']
     assert current(table, done, 'en') == []
+
+
+def test_a_language_only_holds_the_lines_its_speakers_speak():
+    campaign_lines.cast_factions = lambda: {'司令': '盟军', '黑田': '帝国', '别列津': '苏联'}
+    table = {'side': '盟军', 'lines': [
+        dict(id='X_001', who='司令', text={'zh': 'a', 'en': 'a', 'ja': 'a'}, voice='v1'),
+        dict(id='X_002', who='黑田', text={'zh': 'b', 'en': 'b', 'ja': 'b'}, voice='v2'),
+        dict(id='X_003', who='播报', text={'zh': 'c', 'en': 'c', 'ja': 'c'}, voice='v3'),                  # the level's side
+        dict(id='X_004', who='别列津', voice_lang='en', text={'zh': 'd', 'en': 'd', 'ru': 'd'}, voice='v4')]}   # override
+    assert [campaign_lines.voice_lang(table, o) for o in table['lines']] == ['en', 'ja', 'en', 'en']
+    ids = lambda lang: [o['id'] for o in todo(table, {}, lang)]
+    assert ids('en') == ['X_001', 'X_003', 'X_004']
+    assert ids('ja') == ['X_002']
+    assert ids('ru') == []                  # Berezin is overridden to English: nobody speaks Russian here
+    assert ids('zh') == ['X_001', 'X_002', 'X_003', 'X_004']          # the Chinese version is spoken wholly in zh
 
 
 if __name__ == '__main__':
