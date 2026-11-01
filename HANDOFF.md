@@ -2,6 +2,16 @@
 
 状态与路线以 `docs/phase2_scope.md` 为准。
 
+## 当前切片：A4 国际版（2026-11-01，接在下面"口音强度"之前，那一节的"下一步"作废）
+- **参考音色的结论**（用户 11-01 听完）：真人语料（GLOBE_V2）和情感输入对照都否决了，**原创角色继续用 VoiceDesign 造的音色**，见 `docs/voice_corpus_survey.md` 开头。口音继续不做（"accent_trio 看结果写 accent.json"那步作废）。别再提公开语料；志愿者配音是以后的事，`work/voice_corpus/roles.json` 的参考音是可替换的。语料数据在 `work/voice_corpus/`（GLOBE 6 个分片约 2.7 GB，用不上可删）。脚本 `tools/corpus_refs.py`、`tools/corpus_emo_test.py` 已提交。
+- **做完的（第 1 步）**：`docs/campaign_voice.md` 第 7 节"多语言：字幕语言和配音语言分开"。代码在 `tools/campaign_lines.py`：`FACTION_LANG`、`cast_factions()`（读 cast.md 阵营列）、`voice_lang()`、`spoken_in()`；`todo/current/status` 只算该语言里有人说的句子，manifest 每项带 `voice_lang`；`dub/pick --lang 非 zh` 现在会报错退出（`need_own_voices`），等第 3 步接上各语言声线再放开。测试 `tests/test_campaign_lines.py`。已和关卡线（`local_3846ee54…`）对过接口，它那边的假设基本对。
+- **下一步（用户 11-01 定，总控转的）**：
+  1. 翻译：A4 全部台词（`lines/campaign/a4.json`，每句加 `text.en`；播报里 4 句用原版的不用译）和冰幕工兵 46 句（`lines/campaign/u_ice_engineer.json`）出英文，照术语表和 cast.md「各国角色说话习惯」，口癖按英语重写；单位语音组不要字幕。苏联（ru）、帝国（ja）：A4 没有这类角色，拿 S1（别列津、卡佳）、J7（千岁、黑田）流程稿里几句做试验。
+  2. 英语配音：声线用 VoiceDesign 英文描述造（`pilot.json` 的 `instruct` 里有英文版），放 `work/voice_design/en/<角色>/ref_k.wav`，选定写 `chosen_en.json`，做一页让用户挑（和中文音色同一个人设，音色可不同）。然后在 `campaign_lines.py` 里按语言取声线、放开 `need_own_voices`，`dub index --lang en`、`pick --lang en`，交 `work/campaign/en/A4/` 和 `en/ICEENG/`（16 位单声道 wav + manifest.json）。
+  3. 俄语、日语试验：先试 IndexTTS2、Qwen3 对俄语、日语的效果，再找许可证允许、带年龄标注的真人语料（但注意：真人语料路线在中文被否决过，俄日语只用来做试验，不要默认采用）。**下载前停下来报告文件名、来源、大小，要注册账号的写明（只能用户自己注册）。** 做成试听页。
+  4. 完成后报告试听页路径。不提交 CampaignLab，不动 Mods。
+- 坑：Bash 里别 `cd` 进子目录（工作目录会漂移，用绝对路径）；长 heredoc 里带引号容易被工具拒，写文件再运行；`shared/locks/` 里的显卡锁多是死进程留下的，先查 pid 再信；生成的 html 用系统浏览器打开。
+
 ## 当前切片：A4 配音，口音强度（2026-10-31）
 - **目标**：给 RA3-CampaignLab 的自制战役配音，先做 A4，让 A4 试玩版有完整配音。不依赖现有素材（用户 2026-10-26 定）。**不装进 Mods，关卡线统一装。**
 - **口音的来龙去脉**：用户 10-30 先说"不做口音"，听了母语参考音对比页后改口"还不错，就是用力过度"。做法：说话人参考音 = 标准参考音 + 一段母语样本（`tools/accent_levels.py`，0 标准、1 轻、2 中、3 重）。用户的选择（10-31）：沃斯 3（合格）、黑田 2（调到 3 反而听不出）、冰幕工兵 2（不够明显）、司令 3（还是不够明显）。已写进 `work/voice_design/accent.json`（`campaign_lines.py dub` 会读它，改了配置的角色会被识别为要重配）。
