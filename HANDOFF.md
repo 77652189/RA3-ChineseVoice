@@ -5,7 +5,12 @@
 ## 当前切片：A4 国际版（2026-11-01，接在下面"口音强度"之前，那一节的"下一步"作废）
 - **参考音色的结论**（用户 11-01 听完）：真人语料（GLOBE_V2）和情感输入对照都否决了，**原创角色继续用 VoiceDesign 造的音色**，见 `docs/voice_corpus_survey.md` 开头。口音继续不做（"accent_trio 看结果写 accent.json"那步作废）。别再提公开语料；志愿者配音是以后的事，`work/voice_corpus/roles.json` 的参考音是可替换的。语料数据在 `work/voice_corpus/`（GLOBE 6 个分片约 2.7 GB，用不上可删）。脚本 `tools/corpus_refs.py`、`tools/corpus_emo_test.py` 已提交。
 - **做完的（第 1 步）**：`docs/campaign_voice.md` 第 7 节"多语言：字幕语言和配音语言分开"。代码在 `tools/campaign_lines.py`：`FACTION_LANG`、`cast_factions()`（读 cast.md 阵营列）、`voice_lang()`、`spoken_in()`；`todo/current/status` 只算该语言里有人说的句子，manifest 每项带 `voice_lang`；`dub/pick --lang 非 zh` 现在会报错退出（`need_own_voices`），等第 3 步接上各语言声线再放开。测试 `tests/test_campaign_lines.py`。已和关卡线（`local_3846ee54…`）对过接口，它那边的假设基本对。
-- **下一步（用户 11-01 定，总控转的）**：
+- **进度（11-01 晚，第 2 步翻译做完、第 3、4 步做到试听页）**：
+  - 翻译：A4 69 句、冰幕工兵 46 句都有 `text.en`（`campaign_lines.py translate en <json>` 写入；"小指挥官"译 little Commander、鬼王 King Oni、冰幕工兵 Ice Engineer）。S1/J7 里试验用的几句有 `text.ru`/`text.ja`/`text.en`。
+  - 声线：`tools/voice_lang.py`（各语言的角色描述、试配句在 `LANGS`；design / trial / page / choose）。英语 5 个角色（司令、沃斯、科尔、播报、冰幕工兵）各 4 个新造音色 + "中文音色说英语"，每个候选配 2 句，IndexTTS2、Qwen3 各一遍，页面 `work/voice_design/en/index.html`，**等用户挑**，挑完 `voice_lang.py choose en id=k:route ...`（写 `chosen_en.json`、`route_en.json`）。`campaign_lines.py dub/pick --lang en` 已接好，选完才放开（`need_own_voices`）。`voice_design.py` 的 clone/index/Scorer 已按语言取参数（Whisper 语言、英文用字母 CER）。
+  - 俄、日：Qwen3 VoiceDesign 造了 4 个候选（俄：别列津、卡佳；日：千岁、帝国播报），页 `work/voice_design/ru/index.html`、`ja/index.html`。**试配没做完**（总控 11-01 要显卡让给 LoRA 微调，已停）：俄语别列津 3 句配完，卡佳只配了 0 号候选的 2 句，日语一句没配。续做：`qw=third_party/qwen3-tts/.venv/Scripts/python.exe; $qw -I -X utf8 tools/voice_lang.py trial ru qwen`、`... trial ja qwen`（有就跳过，断点续配），再 `page ru|ja`。IndexTTS2 不支持俄日语，没试。**要显卡先问总控。**
+  - 还没做：英语正式配音（`dub index|qwen --lang en`、`pick --lang en`，A4 65 句 + 冰幕工兵 46 句）；自动检查（Whisper）没跑，也要用显卡。
+- **（原）下一步（用户 11-01 定，总控转的）**：
   1. 翻译：A4 全部台词（`lines/campaign/a4.json`，每句加 `text.en`；播报里 4 句用原版的不用译）和冰幕工兵 46 句（`lines/campaign/u_ice_engineer.json`）出英文，照术语表和 cast.md「各国角色说话习惯」，口癖按英语重写；单位语音组不要字幕。苏联（ru）、帝国（ja）：A4 没有这类角色，拿 S1（别列津、卡佳）、J7（千岁、黑田）流程稿里几句做试验。
   2. 英语配音：声线用 VoiceDesign 英文描述造（`pilot.json` 的 `instruct` 里有英文版），放 `work/voice_design/en/<角色>/ref_k.wav`，选定写 `chosen_en.json`，做一页让用户挑（和中文音色同一个人设，音色可不同）。然后在 `campaign_lines.py` 里按语言取声线、放开 `need_own_voices`，`dub index --lang en`、`pick --lang en`，交 `work/campaign/en/A4/` 和 `en/ICEENG/`（16 位单声道 wav + manifest.json）。
   3. 俄语、日语试验：先试 IndexTTS2、Qwen3 对俄语、日语的效果，再找许可证允许、带年龄标注的真人语料（但注意：真人语料路线在中文被否决过，俄日语只用来做试验，不要默认采用）。**下载前停下来报告文件名、来源、大小，要注册账号的写明（只能用户自己注册）。** 做成试听页。

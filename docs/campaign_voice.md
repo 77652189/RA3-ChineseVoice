@@ -121,4 +121,4 @@
 
 ### 7.7 现状
 
-- 只有 `zh` 做完。A4 的 en 译文、en 配音，和冰幕工兵 46 句的 en 版在做；ru、ja 在验证模型和找语料，A4 暂时用不到。
+- `zh` 做完。A4（69 句）和冰幕工兵（46 句）的 `text.en` 已译；英语音色候选和试听页已出（`tools/voice_lang.py`），用户挑完才配 en 音频。ru、ja：Qwen3 VoiceDesign 造了候选音色，试配做了一部分，A4 暂时用不到；Qwen3 支持俄日语，IndexTTS2 不支持。

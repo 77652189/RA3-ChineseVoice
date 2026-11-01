@@ -181,6 +181,11 @@ def trial(lang, r, takes=1):
         vd.clone(takes, jobs, LANGS[lang]['qwen'])
 
 
+def tried(lang, r):
+    """Has any trial line of this route been dubbed in this language (so a missing one is "to do", not "not tried")?"""
+    return bool(glob.glob(os.path.join(lang_dir(lang), '*', 'trial', f'{r}_*.wav')))
+
+
 def page(lang):
     import html
     import choose_takes
@@ -204,6 +209,8 @@ def page(lang):
                     if os.path.exists(p):
                         src = choose_takes.mp3(f'{cid}_{r}_{k}_{lid}.mp3', p)
                         lines += f'{tag} <audio controls preload=none src="{src}"></audio> '
+                    elif tried(lang, r) or (r == 'qwen' and lang != 'en'):
+                        lines += f'{tag} <span class=mut>待配</span> '
             cells.append(f'<tr><td><b>{html.escape(label)}</b><div class=mut>参考音</div>'
                          f'<audio controls preload=none src="{ref}"></audio>'
                          f'<div><label><input type=radio name="{cid}" value="{k}"> 选这个音色</label></div></td>'
