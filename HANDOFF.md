@@ -76,7 +76,8 @@
 - 改动只有高帧率插件和安装器：`third_party/sage-unlocked/CnCFpsUnlocker.dll` 换成我们的修复版（SAGE-Unlocked 分支 fix-logic-rate 的 b3bde98 编出，sha1 B5179A3A…，就是测试台验证过的那个文件），其余插件文件仍是原版 1.9.5。`来源说明.txt` 按 GPL 写明改了什么、修改后源代码地址（ra3cv.py 的 `FPS_SOURCE`）和 PR。安装器诊断：插件既不是包里这份、日志里也没有 `| logicrate ` 时报"可能是旧版"。
 - 打包：`ra3cv.py release --from-patch 20261020-2359 --version 1.1.3`（新加的 `--version`）。配音内容、build 20261020-2359、base 20261017-0012 都和 1.1.2 一样，所以不出补丁、GitHub 不用动；下一个补丁照样 `--base 20261017-0012 20261013-1101`。与 1.1.2 包逐文件对比只差：插件 dll、来源说明、package.json 的版本号、安装器、说明.txt。
 - "检查更新"送不了插件（补丁只带配音），玩家要重新运行新安装器才会换插件；勾着高帧率点"安装 / 更新"即可，帧率设置保留。已在本机两个游戏上用免提权测试版安装器（`build_installer.py --test`）从 1.1 升级验证：dll 换成修复版、fps=120 保留、旧版警告消失。
-- 起义时刻上修复版只做了静态扫描（3 处读取都找到），还没在游戏里跑过（起义时刻本来就没有联机）；下次启动起义时刻看一眼 Data\SAGEUnlocked.log 的 sites 行有 `logicrate` 三个地址。
+- 起义时刻 1.1（Steam）2026-11-01 用户实测：`logicrate` 三处、`newtick 0x632570` 都装上，帝国第一关 120 帧正常。
+- **起义时刻隐形单位**（2026-10-31 B 站评论；上游 issue TheeHorse/SAGE-Unlocked#36，报告人的 `ra3ep1_1.0.game` 和 Steam 版代码地址全对不上，是别的发行版本）：插件找不到"新逻辑帧"检查（newtick）时，分批跑逻辑（batches）会让迷雾里造的单位出雾后一直不画、点不中。Steam 版 1.0（0x64B290）、1.1 都找得到。修法 `1.9.5-cnvoice2`（SAGE-smooth smooth-on-fix 8374f48，已推 fork）：装不上 newtick 就自动按 `skip=batches` 跑、日志的 skip 里写出来。用户实测 A/B：旧版 + `skip=newtick` 复现隐形船，cnvoice2 同 ini 日志 `skip=newtick,batches`、船都看得见。**还没进安装包**（third_party 仍是 E50AB551，下次出完整包再换，记得改 FPS_SOURCE 链接）；用户的起义时刻 Data 里现在是 cnvoice2（安装器诊断会报"可能是旧版"，属预期）。玩家临时办法：`Data\SAGEUnlocked.ini` 末尾加 `skip=batches`（起义时刻没联机，无副作用）。离线查找工具：scratchpad 里的 Probe.cs 思路是反射调用插件的 FindRenderFps / FindPacingSites / IsPhaseRatioSite / IsCallTarget。
 - 用户手动上传 release/红警3中文配音MOD_v1.1.3_{完整版,原版,起义时刻}.zip 到夸克和百度网盘。
 
 ## v1.1.2（2026-10-21，补丁）
