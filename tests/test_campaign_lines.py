@@ -4,7 +4,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import campaign_lines                                                      # noqa: E402
 from campaign_lines import current, match, spoken, todo, unit_event   # noqa: E402
+
+campaign_lines.accent_refs = lambda: {}     # the tests do not depend on the repository's accent.json
 
 PLAN = {'简报': [{'司令': '按计划办。'}, {'沃斯': '补充一句。'}],
         '段': [{'名': '会场', '事件': [{'时机': '交还控制', '台词': [{'沃斯': '冰只撑半分钟。'}]}],
@@ -48,6 +51,17 @@ def test_unit_voice_lines_share_one_event_per_kind():
     assert unit_event('CNV_IceEngineer', 'voiceSelect') == 'CNV_IceEngineer_VoiceSelect'
     assert unit_event('CNV_IceEngineer', 'voiceMoveLandToWater') == 'CNV_IceEngineer_VoiceMoveLandToWater'
     assert unit_event('CNV_IceEngineer', 'iceWall') == 'CNV_IceEngineer_VoiceIceWall'
+
+
+def test_a_new_accent_reference_dubs_the_voice_again():
+    table = {'lines': [dict(id='A4_001', text={'zh': '按计划办。'}, voice='allied_commander')]}
+    done = {'zh': {'A4_001': {'text': '按计划办。', 'voice': 'allied_commander'}}}
+    assert todo(table, done) == []
+    campaign_lines.accent_refs = lambda: {'allied_commander': 'accent_levels/allied_commander/spk_1.wav'}
+    try:
+        assert [o['id'] for o in todo(table, done)] == ['A4_001']
+    finally:
+        campaign_lines.accent_refs = lambda: {}
 
 
 def test_each_language_is_dubbed_on_its_own():

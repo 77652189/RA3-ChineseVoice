@@ -2,18 +2,21 @@
 
 状态与路线以 `docs/phase2_scope.md` 为准。
 
-## 当前切片：A4 配音，等用户定口音强度（2026-10-31）
+## 当前切片：A4 配音，口音强度（2026-10-31）
 - **目标**：给 RA3-CampaignLab 的自制战役配音，先做 A4，让 A4 试玩版有完整配音。不依赖现有素材（用户 2026-10-26 定）。**不装进 Mods，关卡线统一装。**
-- **口音**：用户 10-30 先说"不做口音"，听了母语参考音对比页后改口"效果还不错，就是有点用力过度"，所以口音重新启用，要的是轻一点。A4 全部台词（65 句）和冰幕工兵 46 句**先不批量配**，等口音强度定了；冰幕工兵现有的 46 句是标准普通话那版，留作对照。
-- **等用户回答的两页**（总控放进试玩清单）：
-  - `work/voice_design/accent_levels/index.html`：口音强度四档（0 标准、1 轻、2 中、3 重），四个角色：司令（美）、沃斯（英，英国口音是用英文描述新造的声音，音色不同）、黑田（日）、冰幕工兵（美，它的"轻"档就是总控要的"D"）。四档都是 Whisper 听写全对，听得清。用户会复制"口音强度 ..."结果，每个角色选一档。我还没听过，凭"用力过度"的反馈，我的推荐是先看 1 轻或 2 中。
-  - `work/voice_design/unit_style/index.html`：单位语音三种做法：A 纯标准普通话、B 夹英语词（Roger that）、C 加无线电滤波。我的推荐是 A：配音 mod 里原版单位的中文语音全是标准普通话，不夹外语，国籍靠用词（"同志""乌拉""万岁""陛下""长官"）；上网查到的星际 2 国服也是这样。没查到先例的是 B。
-- **配好的**：冰幕工兵 46 句（标准普通话，默认 0 号音色，用户没挑过）和 A4 的 4 句新播报，在 `work/campaign/zh/ICEENG/`、`work/campaign/zh/A4/`，每关带 manifest.json，单位语音的每句带 group（事件名 `CNV_IceEngineer_Voice<类>`）。
-- **音色**：14 个用户已挑（`chosen.json`），冰幕工兵用 0 号默认。口音档确定后，用 `tools/accent_levels.py` 的做法：说话人参考音 = 标准参考音 + 母语样本的一部分（`LEVELS` 里的比例），再用 IndexTTS2 配。要把它接进 `campaign_lines.py dub`（现在 dub 用的是标准参考音），具体是 `dub` 的 jobs 里换参考音路径。
-- **接口**（`docs/campaign_voice.md`）：语音包 `RA3-CampaignLab/experimental/voice/pack.py`，`make(['A4', 'ICEENG'])`，14 个事件（10 个单位语音、4 个任务对白）本机编译通过；测试台验证过任务对白（音频从 static.12 读、字幕自己出来、HAS_FINISHED_AUDIO 触发）。关卡线接 Mission.voice，单位线已接好冰幕工兵的事件名，开关等关卡线装包后通知它再开。
+- **口音的来龙去脉**：用户 10-30 先说"不做口音"，听了母语参考音对比页后改口"还不错，就是用力过度"。做法：说话人参考音 = 标准参考音 + 一段母语样本（`tools/accent_levels.py`，0 标准、1 轻、2 中、3 重）。用户的选择（10-31）：沃斯 3（合格）、黑田 2（调到 3 反而听不出）、冰幕工兵 2（不够明显）、司令 3（还是不够明显）。已写进 `work/voice_design/accent.json`（`campaign_lines.py dub` 会读它，改了配置的角色会被识别为要重配）。
+- **正在查"口音不够明显"的原因**（总控转用户的要求）：
+  - `tools/accent_trio.py`（司令、黑田、工兵）：母语样本换成约 10 秒、三句话的更长的版本，另外用 VoiceDesign 新造口音很重的母语样本；再试把口音放在 IndexTTS2 的**情感**输入、说话人输入仍用标准音色（猜测：参考音全是母语时，模型把它当成换了个人而不是同一个人带口音）。5 档：0 标准、A 混合、D 母语（新造）、E 口音放情感 α0.6、F α1.0；每档一短一长两句。页面 `work/voice_design/accent_trio/index.html`，用户会复制"口音更明显 ..."。
+  - `tools/accent_engineer.py`：工兵单独的一页（长样本、新造样本、短句长句），`work/voice_design/accent_engineer/index.html`。
+  - 两条在 `work/logs/accent_engineer.log`、`accent_trio.log`，**一个接一个自动排在显卡队列里**（还排着：沃斯的 A4 台词按 3 档开配，日志 `dub_a4_intel.log`）。
+- **配好的**：冰幕工兵 46 句（标准普通话，默认 0 号音色）和 A4 的 4 句新播报，在 `work/campaign/zh/ICEENG/`、`work/campaign/zh/A4/`，每关带 manifest.json，单位语音每句带 group（事件名 `CNV_IceEngineer_Voice<类>`）。冰幕工兵要按它的口音档重配，等口音定了再说。
+- **单位语音的做法**：三种做法试听页 `work/voice_design/unit_style/index.html`（A 纯普通话 / B 夹英语词 / C 无线电滤波）。我推荐 A（原版 mod 里单位语音都是标准普通话，不夹外语）。用户还没回话。
+- **科尔（ft_security，美国人）**还没有母语样本：已加进 `accent_levels.py` 的 CHARS，要补一轮（`native`、`mix`、`gen` 都会跳过已有的），再把他的档写进 `accent.json`，才能配 A4 的他的 4 句。司令（allied_commander）的 11 句、播报的新句子也在 A4 的待配里。
+- **音色**：14 个用户已挑（`chosen.json`），冰幕工兵 0 号默认。
+- **接口**（`docs/campaign_voice.md`）：语音包 `RA3-CampaignLab/experimental/voice/pack.py`，`make(['A4', 'ICEENG'])`，14 个事件本机编译通过；测试台验证过任务对白（音频从 static.12 读、字幕自己出来、HAS_FINISHED_AUDIO 触发）。关卡线接 Mission.voice，单位线已接好冰幕工兵的事件名，开关等关卡线装包后通知它再开。
 - **A4 台词**：策划线已定稿（83b9072），`campaign_lines.py sync a4` 同步过，65 句有声线 + 4 句播原版。
 - **命令陷阱**：`dub` 用 IndexTTS2 / Qwen3 的 venv 跑，`pick` 和 `page` 必须用**系统 python**（要 pypinyin，两个模型 venv 里没有）。
-- **下一步**：用户选好口音强度 → 把那档接进 `dub` → 配 A4 的 65 句和冰幕工兵 46 句（每句三遍、挑一遍）→ 试听页给用户 → 把 A4 事件名和语音包位置通知关卡线，冰幕工兵的通知单位线。
+- **下一步**：看 `accent_trio` 和 `accent_engineer` 的结果页，把用户选的档写进 `accent.json` → 补科尔的母语样本 → 配 A4 剩下的台词（司令 11、科尔 4、沃斯已在跑）和冰幕工兵 46 句 → 试听页给用户 → 通知关卡线（A4）和单位线（冰幕工兵）。
 - **验证**：Whisper CER（带口癖的句子例外）+ 离参考音的音高，然后用户在试听页拍板。显卡任务先查锁，再按 `shared/gpu_limit.json` 限流（70% / 10 GB），一次只跑一个。
 - **已发布**：v1.1.4（GitHub latest）。玩家报问题时，下一个补丁照样 `ra3cv.py patch --base 20261017-0012 20261013-1101`（见「发补丁」）。
 - 直播工具已收编，等战役全部做完才用，暂不投入（见「直播工具」）。

@@ -158,9 +158,31 @@ def load_done():
     return json.load(open(DONE, encoding='utf-8')) if os.path.exists(DONE) else {}
 
 
+ACCENT = os.path.join(os.path.dirname(PILOT), 'accent.json')
+
+
+def accent_refs():
+    """{voice id: speaker reference wav, relative to work/voice_design} for the voices that speak with a trace of
+    their nation's accent (tools/accent_levels.py: the Mandarin reference with part of a native-language sentence
+    after it; its spk_<level>.wav). A voice not listed uses the reference the user picked."""
+    return json.load(open(ACCENT, encoding='utf-8')) if os.path.exists(ACCENT) else {}
+
+
+def voice_ref(voice, sel):
+    import voice_design as vd
+    ref = accent_refs().get(voice)
+    return os.path.join(vd.OUT, ref) if ref else vd.ref_path(voice, sel[voice])
+
+
+def voice_tag(o):
+    """The voice as the audio record keeps it: changing a voice's accent reference dubs its lines again."""
+    ref = accent_refs().get(o.get('voice'))
+    return f'{o["voice"]}@{ref}' if ref else o.get('voice')
+
+
 def made(o, lang):
     """The audio record a line's text and voice in `lang` would have."""
-    return {'text': o['text'].get(lang), 'voice': o.get('voice')}
+    return {'text': o['text'].get(lang), 'voice': voice_tag(o)}
 
 
 def todo(table, done, lang=SOURCE):
@@ -210,7 +232,7 @@ def wanted(ids=None, sample=None, lang=SOURCE):
 
 
 def take_stem(level, o, lang):
-    h = hashlib.sha1(f'{o["voice"]}|{o["text"][lang]}'.encode('utf-8')).hexdigest()[:6]
+    h = hashlib.sha1(f'{voice_tag(o)}|{o["text"][lang]}'.encode('utf-8')).hexdigest()[:6]
     return os.path.join(WORK, 'takes', lang, level, f'{o["id"]}_{h}')
 
 
@@ -223,7 +245,7 @@ def dub(route, takes, ids=None, sample=None, lang=SOURCE):
     chars, sel = {c['id']: c for c in vd.pilot()}, vd.chosen()
     todo_ = wanted(ids, sample, lang)
     jobs = [(f'{take_stem(lv, o, lang)}_{k}.wav', vd.BASE_SEED + k, chars[o['voice']],
-             vd.ref_path(o['voice'], sel[o['voice']]), o['text'][lang])
+             voice_ref(o['voice'], sel), o['text'][lang])
             for lv, o in todo_ if o['voice'] in sel and chars[o['voice']].get('route', 'index') == route
             for k in range(takes)]
     missing = sorted({o['voice'] for _, o in todo_ if o['voice'] not in sel})

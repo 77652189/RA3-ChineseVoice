@@ -42,6 +42,7 @@
 /work/voice_design/*
 !/work/voice_design/pilot.json
 !/work/voice_design/chosen.json
+!/work/voice_design/accent.json
 !/work/speakers/ref_override_mission.json
 # game footage stays out of the repo
 /docs/article/img/fig1_cover.png

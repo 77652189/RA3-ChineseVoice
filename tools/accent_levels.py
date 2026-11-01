@@ -42,6 +42,8 @@ CHARS = {   # id: (language, native sentence, the Chinese line to dub, designed 
     'tomb_general': ('Japanese', '未来科技の機械は、必ず破壊しなければならない。帝国は誰にも作り変えさせはしない。',
                      '未来科技的机器，必须毁掉。帝国不能被任何人改没。', None),
     'ice_engineer': ('English', "The ice wall is up. Don't expect it to last long.", '冰墙起来了，别指望它待太久。', None),
+    'ft_security': ('English', 'Roadblock? Every extra hour that ship sits here costs money, little commander.',
+                    '路堵了？船多停一个钟头都是钱，小指挥官。', None),   # added 10-31 for A4's full dub (Cole is American)
 }
 
 
