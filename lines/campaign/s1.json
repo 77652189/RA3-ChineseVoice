@@ -29,7 +29,9 @@
    "n": 0,
    "who": "别列津",
    "text": {
-    "zh": "同志们，这是我们的新指挥官。"
+    "zh": "同志们，这是我们的新指挥官。",
+    "ru": "Товарищи, это наш новый командир.",
+    "en": "Comrades, this is our new Commander."
    },
    "voice": "soviet_leader"
   },
@@ -39,7 +41,9 @@
    "n": 1,
    "who": "别列津",
    "text": {
-    "zh": "苏联输了战争，可没有输掉人。今天，我们要把自己人抢回来。"
+    "zh": "苏联输了战争，可没有输掉人。今天，我们要把自己人抢回来。",
+    "ru": "Советский Союз проиграл войну, но не потерял своих людей. Сегодня мы вернём своих.",
+    "en": "The Soviet Union lost the war, but we haven't lost our people. Today, we take our own back."
    },
    "voice": "soviet_leader"
   },
@@ -59,7 +63,9 @@
    "n": 3,
    "who": "卡佳",
    "text": {
-    "zh": "车队的指挥官叫施泰因，占领军里最冷的一个。"
+    "zh": "车队的指挥官叫施泰因，占领军里最冷的一个。",
+    "ru": "Командир колонны — фон Штайн, самый холодный человек в оккупационной армии.",
+    "en": "The convoy's commander is Steiner, the coldest man in the occupation army."
    },
    "voice": "soviet_intel"
   },
@@ -119,7 +125,9 @@
    "n": 0,
    "who": "卡佳",
    "text": {
-    "zh": "还有，冰没有看上去那么厚。重的东西别往湖心开。"
+    "zh": "还有，冰没有看上去那么厚。重的东西别往湖心开。",
+    "ru": "И ещё: лёд не такой толстый, как кажется. Тяжёлую технику к центру озера не ведите.",
+    "en": "Also, the ice isn't as thick as it looks. Don't drive anything heavy toward the middle."
    },
    "voice": "soviet_intel"
   },
@@ -209,7 +217,9 @@
    "n": 1,
    "who": "卡佳",
    "text": {
-    "zh": "钩住了！拖回岸上！"
+    "zh": "钩住了！拖回岸上！",
+    "ru": "Зацепили! Тащите на берег!",
+    "en": "Hooked! Drag it back to shore!"
    },
    "voice": "soviet_intel"
   },

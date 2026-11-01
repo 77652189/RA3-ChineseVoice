@@ -222,15 +222,20 @@ def spoken_in(t, o, lang):
     return lang == SOURCE or voice_lang(t, o) == lang
 
 
-def voice_tag(o):
-    """The voice as the audio record keeps it: changing a voice's accent reference dubs its lines again."""
+def voice_tag(o, lang=SOURCE):
+    """The voice as the audio record keeps it: changing a voice's accent reference (zh) or its picked reference of
+    another language dubs its lines again."""
+    if lang != SOURCE:
+        import voice_lang
+        k = voice_lang.selected(lang).get(o.get('voice'))
+        return f'{o["voice"]}@{lang}{k}' if k is not None else o.get('voice')
     ref = accent_refs().get(o.get('voice'))
     return f'{o["voice"]}@{ref}' if ref else o.get('voice')
 
 
 def made(o, lang):
     """The audio record a line's text and voice in `lang` would have."""
-    return {'text': o['text'].get(lang), 'voice': voice_tag(o)}
+    return {'text': o['text'].get(lang), 'voice': voice_tag(o, lang)}
 
 
 def todo(table, done, lang=SOURCE):
@@ -281,7 +286,7 @@ def wanted(ids=None, sample=None, lang=SOURCE):
 
 
 def take_stem(level, o, lang):
-    h = hashlib.sha1(f'{voice_tag(o)}|{o["text"][lang]}'.encode('utf-8')).hexdigest()[:6]
+    h = hashlib.sha1(f'{voice_tag(o, lang)}|{o["text"][lang]}'.encode('utf-8')).hexdigest()[:6]
     return os.path.join(WORK, 'takes', lang, level, f'{o["id"]}_{h}')
 
 
@@ -291,24 +296,46 @@ def delivered(level, lang):
 
 def need_own_voices(lang):
     if lang != SOURCE:
-        sys.exit(f'{lang}: the voices of other languages (work/voice_design/{lang}/, docs/campaign_voice.md 7.5) are not '
-                 'wired yet; the zh references would dub them with the wrong voices')
+        import voice_lang
+        if not voice_lang.selected(lang):
+            sys.exit(f'{lang}: no voice picked yet (work/voice_design/chosen_{lang}.json, docs/campaign_voice.md 7.5); '
+                     'the zh references would dub it with the wrong voices')
+
+
+def lang_voices(lang):
+    """({voice id: character}, {voice id: picked reference}) of a dub language, and its Qwen3 language name."""
+    import voice_design as vd
+    if lang == SOURCE:
+        return {c['id']: c for c in vd.pilot()}, vd.chosen(), 'Chinese'
+    import voice_lang
+    sel = voice_lang.selected(lang)
+    return {cid: voice_lang.character(lang, cid, k) for cid, k in sel.items()}, sel, voice_lang.LANGS[lang]['qwen']
+
+
+def lang_ref(lang, voice, sel):
+    if lang == SOURCE:
+        return voice_ref(voice, sel)
+    import voice_lang
+    return voice_lang.ref_wav(lang, voice, sel[voice])
 
 
 def dub(route, takes, ids=None, sample=None, lang=SOURCE):
     need_own_voices(lang)
     import voice_design as vd
-    chars, sel = {c['id']: c for c in vd.pilot()}, vd.chosen()
+    chars, sel, qwen_lang = lang_voices(lang)
     todo_ = wanted(ids, sample, lang)
     jobs = [(f'{take_stem(lv, o, lang)}_{k}.wav', vd.BASE_SEED + k, chars[o['voice']],
-             voice_ref(o['voice'], sel), o['text'][lang])
+             lang_ref(lang, o['voice'], sel), o['text'][lang])
             for lv, o in todo_ if o['voice'] in sel and chars[o['voice']].get('route', 'index') == route
             for k in range(takes)]
     missing = sorted({o['voice'] for _, o in todo_ if o['voice'] not in sel})
     if missing:
         print('no voice chosen yet, skipped:', ', '.join(missing))
     print(f'{len(jobs)} takes on {route}', flush=True)
-    getattr(vd, 'clone' if route == 'qwen' else 'index')(takes, jobs)
+    if route == 'qwen':
+        vd.clone(takes, jobs, qwen_lang)
+    else:
+        vd.index(takes, jobs, lang)
 
 
 def pick(ids=None, sample=None, lang=SOURCE):
@@ -317,7 +344,7 @@ def pick(ids=None, sample=None, lang=SOURCE):
     import wave
     import voice_design as vd
     sc = vd.Scorer(os.path.join(WORK, 'asr_cache.json'))   # needs pypinyin: the system python, not the model venvs
-    sel = vd.chosen()
+    _, sel, _ = lang_voices(lang)
     done = load_done()
     have = done.setdefault(lang, {})
     hz = {}
@@ -326,8 +353,8 @@ def pick(ids=None, sample=None, lang=SOURCE):
         if not paths or o['voice'] not in sel:
             continue
         if o['voice'] not in hz:
-            hz[o['voice']] = sc.ref_hz(vd.ref_path(o['voice'], sel[o['voice']]))
-        best = sc.best(paths, o['text'][lang], hz[o['voice']])
+            hz[o['voice']] = sc.ref_hz(lang_ref(lang, o['voice'], sel) if lang != SOURCE else vd.ref_path(o['voice'], sel[o['voice']]))
+        best = sc.best(paths, o['text'][lang], hz[o['voice']], lang)
         if not best:
             print(f'{o["id"]}: no usable take', flush=True)
             continue

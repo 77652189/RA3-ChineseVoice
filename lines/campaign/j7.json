@@ -19,7 +19,9 @@
    "n": 0,
    "who": "千岁",
    "text": {
-    "zh": "指挥官，黑田将军的事之后，命令直接从太子殿下那边来。"
+    "zh": "指挥官，黑田将军的事之后，命令直接从太子殿下那边来。",
+    "ja": "指揮官、黒田将軍の件のあと、命令は太子殿下から直接届きます。",
+    "en": "Commander, since General Kuroda's affair, orders come straight from the Crown Prince."
    },
    "voice": "japan_intel"
   },
@@ -89,7 +91,9 @@
    "n": 0,
    "who": "千岁",
    "text": {
-    "zh": "那就是发射塔。倒计时已经开始了。"
+    "zh": "那就是发射塔。倒计时已经开始了。",
+    "ja": "あれが発射塔です。カウントダウンはもう始まっています。",
+    "en": "That's the launch tower. The countdown has already begun."
    },
    "voice": "japan_intel"
   },
@@ -309,7 +313,9 @@
    "n": 0,
    "who": "播报",
    "text": {
-    "zh": "发射倒计时还剩一半。"
+    "zh": "发射倒计时还剩一半。",
+    "ja": "発射カウントダウン、残り半分です。",
+    "en": "Launch countdown at the halfway mark."
    },
    "voice": "empire_eva"
   },
@@ -339,7 +345,9 @@
    "n": 0,
    "who": "别列津",
    "text": {
-    "zh": "同志们，客人来早了。那我们也早点送卫星上天。"
+    "zh": "同志们，客人来早了。那我们也早点送卫星上天。",
+    "ru": "Товарищи, гости пришли рано. Значит, и мы отправим спутник пораньше.",
+    "en": "Comrades, the guests came early. Then we'll send the satellite up early too."
    },
    "voice": "soviet_leader"
   },
@@ -399,7 +407,9 @@
    "n": 0,
    "who": "千岁",
    "text": {
-    "zh": "砸开了！别停！"
+    "zh": "砸开了！别停！",
+    "ja": "破れました！止まらないで！",
+    "en": "It's open! Don't stop!"
    },
    "voice": "japan_intel"
   },
@@ -469,7 +479,9 @@
    "n": 0,
    "who": "播报",
    "text": {
-    "zh": "敌方卫星已发射。"
+    "zh": "敌方卫星已发射。",
+    "ja": "敵の衛星が発射されました。",
+    "en": "Enemy satellite launched."
    },
    "voice": "empire_eva"
   },

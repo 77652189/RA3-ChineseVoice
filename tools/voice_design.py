@@ -106,8 +106,9 @@ def line_jobs(route, takes):
             for c in pilot() if c['id'] in pick for n, text in enumerate(c['lines'], 1) for k in range(takes)]
 
 
-def clone(takes, jobs=None):
-    """jobs: [(dst, seed, character, ref wav, text)], the pilot's lines by default (tools/campaign_lines.py passes its own)."""
+def clone(takes, jobs=None, language='Chinese'):
+    """jobs: [(dst, seed, character, ref wav, text)], the pilot's lines by default (tools/campaign_lines.py passes its own).
+    c['ref'] is the text the ref wav says; language: the language of the lines (Qwen3's name for it)."""
     torch, throttle, model = _qwen('Qwen3-TTS-12Hz-1.7B-Base')
     prompts = {}
 
@@ -116,12 +117,12 @@ def clone(takes, jobs=None):
             prompts[ref] = model.create_voice_clone_prompt(ref_audio=ref, ref_text=c['ref'], x_vector_only_mode=False)
         torch.manual_seed(seed)
         with throttle.work():
-            wavs, sr = model.generate_voice_clone(text=text, language='Chinese', voice_clone_prompt=prompts[ref])
+            wavs, sr = model.generate_voice_clone(text=text, language=language, voice_clone_prompt=prompts[ref])
         return wavs[0], sr
     _run(line_jobs('qwen', takes) if jobs is None else jobs, synth)
 
 
-def index(takes, jobs=None):
+def index(takes, jobs=None, lang='zh'):
     import tempfile
     import soundfile as sf
     from dub import tts_text
@@ -138,7 +139,7 @@ def index(takes, jobs=None):
     def synth(seed, c, ref, text):
         torch.manual_seed(seed)
         with throttle.work():
-            tts.infer(spk_audio_prompt=ref, text=tts_text(text), output_path=tmp, emo_audio_prompt=ref, emo_alpha=0.6)
+            tts.infer(spk_audio_prompt=ref, text=tts_text(text) if lang == 'zh' else text, output_path=tmp, emo_audio_prompt=ref, emo_alpha=0.6)
         wav, sr = sf.read(tmp)
         return wav, sr
     _run(line_jobs('index', takes) if jobs is None else jobs, synth)
@@ -214,6 +215,22 @@ def choose(pairs):
     print(merged)
 
 
+def letter_cer(ref, hyp):
+    """Character error rate on the lower-case letters and digits of two texts (spaces, punctuation and case do not
+    count), for the languages that are not Chinese."""
+    import re
+    norm = lambda t: re.sub(r'[\W_]+', '', t.lower())
+    a, b = norm(ref), norm(hyp)
+    if not a:
+        return 0.0
+    d = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        prev, d[0] = d[0], i
+        for j, cb in enumerate(b, 1):
+            prev, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, prev + (ca != cb))
+    return d[len(b)] / len(a)
+
+
 class Scorer:
     """Picks one take of a line: reads right first (Whisper CER + extra pauses, as pick.py); among takes that do, the
     one that keeps the character's pitch. Transcripts are cached in `cache_path` by file name and size."""
@@ -250,8 +267,9 @@ class Scorer:
         v = f0[f0 > 0]
         return 12.0 if len(v) < 0.2 * len(f0) else abs(12 * np.log2(np.median(v) / ref_hz))
 
-    def best(self, paths, text, ref_hz):
-        """(score, path, cer) of the best of `paths`, or None when none is usable."""
+    def best(self, paths, text, ref_hz, lang='zh'):
+        """(score, path, cer) of the best of `paths`, or None when none is usable. lang: what the text is spoken in
+        (Whisper's language; the error is then the character error rate of the letters, not of the pinyin)."""
         import numpy as np
         import pick
         from ra3voice import pauses, throttle
@@ -264,8 +282,8 @@ class Scorer:
             if ck not in self.cache:
                 with throttle.work():
                     self.cache[ck] = self.asr({'raw': x.astype(np.float32), 'sampling_rate': 16000},
-                                              generate_kwargs={'language': 'zh', 'task': 'transcribe'})['text'].strip()
-            e = pick.cer(text, self.cache[ck])
+                                              generate_kwargs={'language': lang, 'task': 'transcribe'})['text'].strip()
+            e = pick.cer(text, self.cache[ck]) if lang == 'zh' else letter_cer(text, self.cache[ck])
             score = e + pick.PAUSE_PENALTY * pauses.extra(x, 16000, text)[0] + PITCH_PENALTY * self.semitones_off(x, ref_hz)
             if best is None or score < best[0]:
                 best = (score, p, e)
