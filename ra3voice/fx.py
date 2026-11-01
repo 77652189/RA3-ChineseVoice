@@ -53,7 +53,17 @@ def crush(x, sr, bits, down):
     return y
 
 
-STEPS = {'pitch': pitch, 'comb': comb, 'ring': ring, 'flange': flange, 'crush': crush}
+def peq(x, sr, hz, gain_db, q):
+    """Peaking EQ (RBJ biquad): cut or boost one band, e.g. a shouty 2-4 kHz."""
+    a = 10 ** (gain_db / 40)
+    w = 2 * np.pi * hz / sr
+    al = np.sin(w) / (2 * q)
+    b = np.array([1 + al * a, -2 * np.cos(w), 1 - al * a])
+    d = np.array([1 + al / a, -2 * np.cos(w), 1 - al / a])
+    return lfilter(b / d[0], d / d[0], x)
+
+
+STEPS = {'pitch': pitch, 'comb': comb, 'ring': ring, 'flange': flange, 'crush': crush, 'peq': peq}
 
 
 def apply_chain(x, sr, chain):

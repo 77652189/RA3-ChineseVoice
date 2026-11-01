@@ -10,5 +10,6 @@
           ["flange", {"base_ms": 1.0, "depth_ms": 2.0, "rate_hz": 0.3, "feedback": 0.5, "mix": 0.5}]]},
   "P5": {"label": "升调 + 金属腔 + 数码颗粒", "chain": [["pitch", {"semitones": "auto"}],
           ["comb", {"delay_ms": 2.5, "feedback": 0.45, "mix": 0.35}],
-          ["crush", {"bits": 10, "down": 2}]]}
+          ["crush", {"bits": 10, "down": 2}]]},
+  "P6": {"label": "帝国武士：降 1.5 个半音 + 3 kHz 压 3 dB（2026-11-01 玩家反馈刺耳，试听选 C）", "chain": [["pitch", {"semitones": -1.5}], ["peq", {"hz": 3000, "gain_db": -3.0, "q": 0.9}]]}
 }
