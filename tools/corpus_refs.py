@@ -7,6 +7,8 @@ Study: docs/voice_corpus_survey.md. Data: work/voice_corpus/globe_v2/*.parquet (
   $ix    -I -X utf8 tools/corpus_refs.py build          -> refs/<role>/c1..c3.wav + roles.json (3 candidates per role)
   $ix    -I -X utf8 tools/corpus_refs.py gen            -> out/<role>/<ref>_<line>_<k>.wav  (IndexTTS2, GPU, gpu_limit.json)
   python -I -X utf8 tools/corpus_refs.py page           -> out/index.html (pick one per role, "复制结果")
+  $ix shortlist / python refpage                        -> out/refs.html: listen-only references (12 cleanest per role);
+  python choose <role>=<key,key> ...                    a person ticks the good-sounding ones, choose puts them in roles.json
   ix=third_party/index-tts/.venv/Scripts/python.exe   (the system python for clips/page: pyarrow, pypinyin)
 
 work/voice_corpus/roles.json is the config: which reference wav each role uses, per candidate. To use a volunteer's
@@ -106,61 +108,142 @@ def _quality(x, sr):
     return float(np.percentile(db, 10)), len(v) / max(1, len(f0)), float(np.median(v)) if len(v) else 0.0
 
 
-def build():
+def _ranked(rid, spk, pool, used):
+    """The role's pool, cleanest first: [(speaker, noise floor dB, voiced share, median F0, [(quality, file, wav, sr)])]."""
     import numpy as np
-    import pandas as pd
+    gender = ROLES[rid][1]
+    rows = []
+    for sid in pool[rid]:
+        if sid in used:
+            continue
+        files = sorted(glob.glob(os.path.join(BASE, 'clips', sid, '*.flac')))
+        if not files:
+            continue
+        clipq = []
+        for f in files:
+            x, sr = _load(f)
+            clipq.append((_quality(x, sr), f, x, sr))
+        floor = float(np.median([c[0][0] for c in clipq]))
+        voiced = float(np.mean([c[0][1] for c in clipq]))
+        hz = float(np.median([c[0][2] for c in clipq if c[0][2] > 0] or [0]))
+        rows.append((sid, floor, voiced, hz, clipq))
+    lo, hi = F0_RANGE[gender]       # the gender/age labels are partly model guesses: a "man" at 210 Hz is no man
+    rows = [r for r in rows if lo <= r[3] <= hi]
+    rows.sort(key=lambda r: r[1] - 20 * r[2])
+    return rows
+
+
+def _make_ref(rid, name, row, spk):
+    """Concatenate the speaker's cleanest clips into a 7-10 s reference; returns the roles.json entry."""
+    import numpy as np
     import soundfile as sf
+    sid, floor, voiced, hz, clipq = row
+    clipq = sorted(clipq, key=lambda c: c[0][0])           # cleanest clips first
+    parts, total, texts = [], 0.0, []
+    for q, f, x, sr in clipq:
+        if total >= REF_S[0]:
+            break
+        if total + len(x) / sr > REF_S[1]:
+            continue
+        x = x / (np.sqrt(np.mean(x ** 2)) + 1e-9) * 0.08
+        parts += [x, np.zeros(int(0.25 * sr), 'float32')]
+        total += len(x) / sr + 0.25
+        texts.append(open(f[:-5] + '.txt', encoding='utf-8').read())
+    d = os.path.join(BASE, 'refs', rid)
+    os.makedirs(d, exist_ok=True)
+    sf.write(os.path.join(d, f'{name}.wav'), np.concatenate(parts[:-1]), clipq[0][3])
+    r = spk.loc[sid]
+    return {'wav': f'refs/{rid}/{name}.wav', 'text': ' '.join(texts), 'speaker': sid,
+            'source': f'GLOBE_V2 说话人 {sid}（标注 {r.age}、{r.gender}、{r.accent}，{int(r.n)} 条）',
+            'median_f0_hz': round(hz), 'noise_floor_db': round(floor, 1), 'seconds': round(total, 1)}
+
+
+def build():
+    import pandas as pd
     spk = pd.read_csv(os.path.join(BASE, 'speakers.csv'), index_col=0)
     pool = json.load(open(os.path.join(BASE, 'pool.json')))
     cfg, used = {}, set()
     for rid, (name, gender, ages, lines) in ROLES.items():
-        rows = []
-        for sid in pool[rid]:
-            if sid in used:
-                continue
-            files = sorted(glob.glob(os.path.join(BASE, 'clips', sid, '*.flac')))
-            if not files:
-                continue
-            clipq = []
-            for f in files:
-                x, sr = _load(f)
-                clipq.append((_quality(x, sr), f, x, sr))
-            floor = float(np.median([c[0][0] for c in clipq]))
-            voiced = float(np.mean([c[0][1] for c in clipq]))
-            hz = float(np.median([c[0][2] for c in clipq if c[0][2] > 0] or [0]))
-            rows.append((sid, floor, voiced, hz, clipq))
+        rows = _ranked(rid, spk, pool, used)
         # the cleanest voices first (low noise floor, mostly voiced), then spread over pitch so the three differ
-        lo, hi = F0_RANGE[gender]       # the gender/age labels are partly model guesses: a "man" at 210 Hz is no man
-        rows = [r for r in rows if lo <= r[3] <= hi]
-        rows.sort(key=lambda r: r[1] - 20 * r[2])
         top = sorted(rows[:9], key=lambda r: r[3])
         picks = [top[0], top[len(top) // 2], top[-1]] if len(top) >= 3 else top
         cfg[rid] = {'name': name, 'lines': lines, 'refs': {}}
-        for i, (sid, floor, voiced, hz, clipq) in enumerate(picks, 1):
-            used.add(sid)
-            clipq.sort(key=lambda c: c[0][0])           # cleanest clips first
-            parts, total, texts = [], 0.0, []
-            for q, f, x, sr in clipq:
-                if total >= REF_S[0]:
-                    break
-                if total + len(x) / sr > REF_S[1]:
-                    continue
-                x = x / (np.sqrt(np.mean(x ** 2)) + 1e-9) * 0.08
-                parts += [x, np.zeros(int(0.25 * sr), 'float32')]
-                total += len(x) / sr + 0.25
-                texts.append(open(f[:-5] + '.txt', encoding='utf-8').read())
-            sr = clipq[0][3]
-            d = os.path.join(BASE, 'refs', rid)
-            os.makedirs(d, exist_ok=True)
-            sf.write(os.path.join(d, f'c{i}.wav'), np.concatenate(parts[:-1]), sr)
-            row = spk.loc[sid]
-            cfg[rid]['refs'][f'c{i}'] = {
-                'wav': f'refs/{rid}/c{i}.wav', 'text': ' '.join(texts),
-                'source': f'GLOBE_V2 说话人 {sid}（标注 {row.age}、{row.gender}、{row.accent}，{int(row.n)} 条）',
-                'median_f0_hz': round(hz), 'noise_floor_db': round(floor, 1), 'seconds': round(total, 1)}
-            print(rid, f'c{i}', sid, row.age, row.accent, f'f0={hz:.0f}Hz floor={floor:.0f}dB len={total:.1f}s', flush=True)
+        for i, row in enumerate(picks, 1):
+            used.add(row[0])
+            cfg[rid]['refs'][f'c{i}'] = e = _make_ref(rid, f'c{i}', row, spk)
+            print(rid, f'c{i}', e['source'], flush=True)
     json.dump(cfg, open(CFG, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('->', CFG)
+
+
+SHORT = os.path.join(BASE, 'shortlist.json')
+
+
+def _sid_key(sid):
+    return 's' + sid.split('_')[-1]
+
+
+def shortlist(n=12):
+    """The n cleanest voices per role as listen-only references (no GPU): a person picks by ear, `choose` applies it."""
+    import pandas as pd
+    spk = pd.read_csv(os.path.join(BASE, 'speakers.csv'), index_col=0)
+    pool = json.load(open(os.path.join(BASE, 'pool.json')))
+    out = {}
+    for rid in ROLES:
+        rows = sorted(_ranked(rid, spk, pool, set())[:int(n)], key=lambda r: r[3])
+        out[rid] = {_sid_key(r[0]): _make_ref(rid, _sid_key(r[0]), r, spk) for r in rows}
+        print(rid, len(rows), 'listen-only references', flush=True)
+    json.dump(out, open(SHORT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+
+
+REFPAGE_JS = """<script>
+const KEY='corpus-refs-short';let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const bx=[...document.querySelectorAll('input[type=checkbox]')];
+function upd(){const s={};bx.filter(i=>i.checked).forEach(i=>(s[i.name]=s[i.name]||[]).push(i.value));
+try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}document.getElementById('n').textContent='已勾 '+bx.filter(i=>i.checked).length+' 个';return s}
+bx.forEach(i=>{if((saved[i.name]||[]).includes(i.value))i.checked=true;i.onchange=upd});upd();
+document.getElementById('copy').onclick=async()=>{const t='参考音选择 '+Object.entries(upd()).map(([k,v])=>k+'='+v.join(',')).join(' ');
+try{await navigator.clipboard.writeText(t)}catch(e){prompt('复制下面这行',t)}document.getElementById('copy').textContent='已复制'};
+</script>"""
+
+
+def refpage():
+    import html
+    import choose_takes
+    import voice_design as vd
+    short = json.load(open(SHORT, encoding='utf-8'))
+    choose_takes.OUT = OUT
+    os.makedirs(OUT, exist_ok=True)
+    rows = []
+    for rid, refs in short.items():
+        rows.append(f'<tr><td colspan=2><h2>{html.escape(ROLES[rid][0])}</h2></td></tr>')
+        for key, r in refs.items():
+            mp3 = choose_takes.mp3(f'ref_{rid}_{key}.mp3', os.path.join(BASE, r['wav']))
+            rows.append(f'<tr><td><b>{key}</b> <span class=mut>音高约 {r["median_f0_hz"]} Hz</span>'
+                        f'<div class=mut>{html.escape(r["source"])}</div></td><td>'
+                        f'<audio controls preload=none src="{mp3}"></audio>'
+                        f'<div class=mut>{html.escape(r["text"][:120])}</div>'
+                        f'<label><input type=checkbox name="{rid}" value="{key}"> 要这个</label></td></tr>')
+    doc = (f'<!doctype html><meta charset=utf-8><title>挑参考音</title>{vd.STYLE}<h1>先听参考音本身：哪些好听</h1>'
+           '<p>这些是真人英文原录音（GLOBE_V2，网友录的，部分有降噪）。每个角色按年龄、性别标注选出录音最干净的 12 个，只放原声，没有配音。'
+           '请只凭"这个声音像不像这个角色、好不好听"勾 2～3 个；一个都不行就不勾，并告诉我差在哪（太闷、太沙、太年轻……）。'
+           '选完点「复制结果」发给我，我再用勾选的去配音。</p>'
+           f'<div id=bar><button id=copy>复制结果</button><span id=n></span></div><table>{"".join(rows)}</table>'
+           + REFPAGE_JS)
+    open(os.path.join(OUT, 'refs.html'), 'w', encoding='utf-8').write(doc)
+    print('->', os.path.join(OUT, 'refs.html'))
+
+
+def choose(pairs):
+    """choose tomb_general=s010333,s006999 ...: roles.json takes exactly these shortlisted references for the role."""
+    short = json.load(open(SHORT, encoding='utf-8'))
+    cfg = json.load(open(CFG, encoding='utf-8'))
+    for pr in pairs:
+        rid, keys = pr.split('=')
+        cfg[rid]['refs'] = {k: short[rid][k] for k in keys.split(',')}
+    json.dump(cfg, open(CFG, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print({r: list(c['refs']) for r, c in cfg.items()})
 
 
 def refs_of(rid, cfg):
@@ -244,4 +327,8 @@ def page():
 
 
 if __name__ == '__main__':
-    {'clips': clips, 'build': build, 'gen': gen, 'page': page}[sys.argv[1]]()
+    cmd = sys.argv[1]
+    if cmd == 'choose':
+        choose(sys.argv[2:])
+    else:
+        {'clips': clips, 'build': build, 'shortlist': shortlist, 'refpage': refpage, 'gen': gen, 'page': page}[cmd]()
