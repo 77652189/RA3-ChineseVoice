@@ -10,7 +10,8 @@
    "n": 0,
    "who": "冰幕工兵",
    "text": {
-    "zh": "冰幕工兵，待命。"
+    "zh": "冰幕工兵，待命。",
+    "en": "Ice Engineer, standing by."
    },
    "voice": "ice_engineer"
   },
@@ -20,7 +21,8 @@
    "n": 1,
    "who": "冰幕工兵",
    "text": {
-    "zh": "时间掐好了吗？"
+    "zh": "时间掐好了吗？",
+    "en": "Got the timing down?"
    },
    "voice": "ice_engineer"
   },
@@ -30,7 +32,8 @@
    "n": 2,
    "who": "冰幕工兵",
    "text": {
-    "zh": "说吧，冻哪儿？"
+    "zh": "说吧，冻哪儿？",
+    "en": "Where to freeze?"
    },
    "voice": "ice_engineer"
   },
@@ -40,7 +43,8 @@
    "n": 3,
    "who": "冰幕工兵",
    "text": {
-    "zh": "我在，长官。"
+    "zh": "我在，长官。",
+    "en": "I'm here, sir."
    },
    "voice": "ice_engineer"
   },
@@ -50,7 +54,8 @@
    "n": 4,
    "who": "冰幕工兵",
    "text": {
-    "zh": "别急，先算一下。"
+    "zh": "别急，先算一下。",
+    "en": "Easy. Let me run the numbers first."
    },
    "voice": "ice_engineer"
   },
@@ -60,7 +65,8 @@
    "n": 5,
    "who": "冰幕工兵",
    "text": {
-    "zh": "冰机预热好了。"
+    "zh": "冰机预热好了。",
+    "en": "Chiller's warmed up."
    },
    "voice": "ice_engineer"
   },
@@ -70,7 +76,8 @@
    "n": 6,
    "who": "冰幕工兵",
    "text": {
-    "zh": "时间够用。"
+    "zh": "时间够用。",
+    "en": "Plenty of time."
    },
    "voice": "ice_engineer"
   },
@@ -80,7 +87,8 @@
    "n": 7,
    "who": "冰幕工兵",
    "text": {
-    "zh": "哪个路口？"
+    "zh": "哪个路口？",
+    "en": "Which intersection?"
    },
    "voice": "ice_engineer"
   },
@@ -90,7 +98,8 @@
    "n": 8,
    "who": "冰幕工兵",
    "text": {
-    "zh": "别急，冰比你还急。"
+    "zh": "别急，冰比你还急。",
+    "en": "Relax. The ice is in more of a hurry than you are."
    },
    "voice": "ice_engineer"
   },
@@ -100,7 +109,8 @@
    "n": 9,
    "who": "冰幕工兵",
    "text": {
-    "zh": "我只管冻，不管打。"
+    "zh": "我只管冻，不管打。",
+    "en": "I freeze. I don't fight."
    },
    "voice": "ice_engineer"
   },
@@ -110,7 +120,8 @@
    "n": 10,
    "who": "冰幕工兵",
    "text": {
-    "zh": "这温度，正合适。"
+    "zh": "这温度，正合适。",
+    "en": "Nice temperature. Just right."
    },
    "voice": "ice_engineer"
   },
@@ -120,7 +131,8 @@
    "n": 0,
    "who": "冰幕工兵",
    "text": {
-    "zh": "我没武器！"
+    "zh": "我没武器！",
+    "en": "I've got no weapon!"
    },
    "voice": "ice_engineer"
   },
@@ -130,7 +142,8 @@
    "n": 1,
    "who": "冰幕工兵",
    "text": {
-    "zh": "冰墙还没好！掩护我！"
+    "zh": "冰墙还没好！掩护我！",
+    "en": "The wall's not ready! Cover me!"
    },
    "voice": "ice_engineer"
   },
@@ -140,7 +153,8 @@
    "n": 2,
    "who": "冰幕工兵",
    "text": {
-    "zh": "别打断我，正冻着呢！"
+    "zh": "别打断我，正冻着呢！",
+    "en": "Don't interrupt, I'm mid-freeze!"
    },
    "voice": "ice_engineer"
   },
@@ -150,7 +164,8 @@
    "n": 3,
    "who": "冰幕工兵",
    "text": {
-    "zh": "救命！我只是个技术员！"
+    "zh": "救命！我只是个技术员！",
+    "en": "Help! I'm just a technician!"
    },
    "voice": "ice_engineer"
   },
@@ -160,7 +175,8 @@
    "n": 0,
    "who": "冰幕工兵",
    "text": {
-    "zh": "收到。"
+    "zh": "收到。",
+    "en": "Copy."
    },
    "voice": "ice_engineer"
   },
@@ -170,7 +186,8 @@
    "n": 1,
    "who": "冰幕工兵",
    "text": {
-    "zh": "路上算着时间。"
+    "zh": "路上算着时间。",
+    "en": "Counting seconds on the way."
    },
    "voice": "ice_engineer"
   },
@@ -180,7 +197,8 @@
    "n": 2,
    "who": "冰幕工兵",
    "text": {
-    "zh": "走，别让冰等人。"
+    "zh": "走，别让冰等人。",
+    "en": "Moving. Don't keep the ice waiting."
    },
    "voice": "ice_engineer"
   },
@@ -190,7 +208,8 @@
    "n": 3,
    "who": "冰幕工兵",
    "text": {
-    "zh": "这就过去。"
+    "zh": "这就过去。",
+    "en": "On my way."
    },
    "voice": "ice_engineer"
   },
@@ -200,7 +219,8 @@
    "n": 4,
    "who": "冰幕工兵",
    "text": {
-    "zh": "明白，长官。"
+    "zh": "明白，长官。",
+    "en": "Understood, sir."
    },
    "voice": "ice_engineer"
   },
@@ -210,7 +230,8 @@
    "n": 5,
    "who": "冰幕工兵",
    "text": {
-    "zh": "准时到。"
+    "zh": "准时到。",
+    "en": "On time."
    },
    "voice": "ice_engineer"
   },
@@ -220,7 +241,8 @@
    "n": 0,
    "who": "冰幕工兵",
    "text": {
-    "zh": "水里可冻不了墙。"
+    "zh": "水里可冻不了墙。",
+    "en": "Can't freeze a wall in water."
    },
    "voice": "ice_engineer"
   },
@@ -230,7 +252,8 @@
    "n": 1,
    "who": "冰幕工兵",
    "text": {
-    "zh": "好凉……我是说，好。"
+    "zh": "好凉……我是说，好。",
+    "en": "Brr... I mean, roger."
    },
    "voice": "ice_engineer"
   },
@@ -240,7 +263,8 @@
    "n": 2,
    "who": "冰幕工兵",
    "text": {
-    "zh": "下水了，设备防水。"
+    "zh": "下水了，设备防水。",
+    "en": "Going in. The gear's waterproof."
    },
    "voice": "ice_engineer"
   },
@@ -250,7 +274,8 @@
    "n": 3,
    "who": "冰幕工兵",
    "text": {
-    "zh": "希望这水别结冰。"
+    "zh": "希望这水别结冰。",
+    "en": "Hope this water doesn't freeze."
    },
    "voice": "ice_engineer"
   },
@@ -260,7 +285,8 @@
    "n": 0,
    "who": "冰幕工兵",
    "text": {
-    "zh": "上岸，干活。"
+    "zh": "上岸，干活。",
+    "en": "Out of the water. Back to work."
    },
    "voice": "ice_engineer"
   },
@@ -270,7 +296,8 @@
    "n": 1,
    "who": "冰幕工兵",
    "text": {
-    "zh": "总算回到硬地上了。"
+    "zh": "总算回到硬地上了。",
+    "en": "Solid ground at last."
    },
    "voice": "ice_engineer"
   },
@@ -280,7 +307,8 @@
    "n": 2,
    "who": "冰幕工兵",
    "text": {
-    "zh": "设备进水了，问题不大。"
+    "zh": "设备进水了，问题不大。",
+    "en": "Gear's flooded. Minor problem."
    },
    "voice": "ice_engineer"
   },
@@ -290,7 +318,8 @@
    "n": 3,
    "who": "冰幕工兵",
    "text": {
-    "zh": "上岸了，冻哪儿？"
+    "zh": "上岸了，冻哪儿？",
+    "en": "Back on land. Where to freeze?"
    },
    "voice": "ice_engineer"
   },
@@ -300,7 +329,8 @@
    "n": 0,
    "who": "冰幕工兵",
    "text": {
-    "zh": "让我看看线路。"
+    "zh": "让我看看线路。",
+    "en": "Let me check the wiring."
    },
    "voice": "ice_engineer"
   },
@@ -310,7 +340,8 @@
    "n": 1,
    "who": "冰幕工兵",
    "text": {
-    "zh": "这栋楼归我们了。"
+    "zh": "这栋楼归我们了。",
+    "en": "This building's ours now."
    },
    "voice": "ice_engineer"
   },
@@ -320,7 +351,8 @@
    "n": 2,
    "who": "冰幕工兵",
    "text": {
-    "zh": "拆开，接上，完事。"
+    "zh": "拆开，接上，完事。",
+    "en": "Open it up, wire it in, done."
    },
    "voice": "ice_engineer"
   },
@@ -330,7 +362,8 @@
    "n": 3,
    "who": "冰幕工兵",
    "text": {
-    "zh": "进去了。"
+    "zh": "进去了。",
+    "en": "I'm in."
    },
    "voice": "ice_engineer"
   },
@@ -340,7 +373,8 @@
    "n": 4,
    "who": "冰幕工兵",
    "text": {
-    "zh": "很快就好。"
+    "zh": "很快就好。",
+    "en": "Almost done."
    },
    "voice": "ice_engineer"
   },
@@ -350,7 +384,8 @@
    "n": 0,
    "who": "冰幕工兵",
    "text": {
-    "zh": "冰幕工兵报到。"
+    "zh": "冰幕工兵报到。",
+    "en": "Ice Engineer, reporting."
    },
    "voice": "ice_engineer"
   },
@@ -360,7 +395,8 @@
    "n": 1,
    "who": "冰幕工兵",
    "text": {
-    "zh": "冰机加满了，随时开工。"
+    "zh": "冰机加满了，随时开工。",
+    "en": "Chiller's full. Ready to work."
    },
    "voice": "ice_engineer"
   },
@@ -370,7 +406,8 @@
    "n": 0,
    "who": "冰幕工兵",
    "text": {
-    "zh": "进屋暖和暖和。"
+    "zh": "进屋暖和暖和。",
+    "en": "Getting inside to warm up."
    },
    "voice": "ice_engineer"
   },
@@ -380,7 +417,8 @@
    "n": 1,
    "who": "冰幕工兵",
    "text": {
-    "zh": "好主意，外面太冷。"
+    "zh": "好主意，外面太冷。",
+    "en": "Good idea. It's freezing out there."
    },
    "voice": "ice_engineer"
   },
@@ -390,7 +428,8 @@
    "n": 2,
    "who": "冰幕工兵",
    "text": {
-    "zh": "我守着门。"
+    "zh": "我守着门。",
+    "en": "I'll watch the door."
    },
    "voice": "ice_engineer"
   },
@@ -400,7 +439,8 @@
    "n": 0,
    "who": "冰幕工兵",
    "text": {
-    "zh": "修理中。"
+    "zh": "修理中。",
+    "en": "Repairing."
    },
    "voice": "ice_engineer"
   },
@@ -410,7 +450,8 @@
    "n": 1,
    "who": "冰幕工兵",
    "text": {
-    "zh": "小毛病。"
+    "zh": "小毛病。",
+    "en": "Minor issue."
    },
    "voice": "ice_engineer"
   },
@@ -420,7 +461,8 @@
    "n": 2,
    "who": "冰幕工兵",
    "text": {
-    "zh": "交给我。"
+    "zh": "交给我。",
+    "en": "Leave it to me."
    },
    "voice": "ice_engineer"
   },
@@ -430,7 +472,8 @@
    "n": 0,
    "who": "冰幕工兵",
    "text": {
-    "zh": "冻上了，开始计时。"
+    "zh": "冻上了，开始计时。",
+    "en": "Frozen. Timer's running."
    },
    "voice": "ice_engineer"
   },
@@ -440,7 +483,8 @@
    "n": 1,
    "who": "冰幕工兵",
    "text": {
-    "zh": "冰墙起来了，别指望它待太久。"
+    "zh": "冰墙起来了，别指望它待太久。",
+    "en": "Wall's up. Don't count on it lasting."
    },
    "voice": "ice_engineer"
   },
@@ -450,7 +494,8 @@
    "n": 2,
    "who": "冰幕工兵",
    "text": {
-    "zh": "封口，计时开始。"
+    "zh": "封口，计时开始。",
+    "en": "Sealing it. Timer's running."
    },
    "voice": "ice_engineer"
   },
@@ -460,7 +505,8 @@
    "n": 3,
    "who": "冰幕工兵",
    "text": {
-    "zh": "冻好了，时间不多。"
+    "zh": "冻好了，时间不多。",
+    "en": "Frozen. Not much time."
    },
    "voice": "ice_engineer"
   }

@@ -9,7 +9,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "工兵都没了？再给你两个。让他们躲在车后面。"
+    "zh": "工兵都没了？再给你两个。让他们躲在车后面。",
+    "en": "Out of engineers already? Here, two more. Keep them behind the trucks."
    },
    "voice": "allied_intel"
   },
@@ -19,7 +20,8 @@
    "n": 0,
    "who": "科尔",
    "text": {
-    "zh": "我船上有两辆坦克一队兵，借你。弄坏了照价赔。"
+    "zh": "我船上有两辆坦克一队兵，借你。弄坏了照价赔。",
+    "en": "Two tanks and a squad aboard my ship. Borrow them. Break them, you pay for them."
    },
    "voice": "ft_security"
   },
@@ -29,7 +31,8 @@
    "n": 1,
    "who": "沃斯",
    "text": {
-    "zh": "收容机构的船上，怎么会有我们的坦克？"
+    "zh": "收容机构的船上，怎么会有我们的坦克？",
+    "en": "Why would a containment agency's ship be carrying our tanks?"
    },
    "voice": "allied_intel"
   },
@@ -39,7 +42,8 @@
    "n": 0,
    "who": "司令",
    "text": {
-    "zh": "听好了，指挥官。北海道查封了一批岛田留下的克隆体。"
+    "zh": "听好了，指挥官。北海道查封了一批岛田留下的克隆体。",
+    "en": "Listen up, Commander. Hokkaido has impounded a batch of clones Shimada left behind."
    },
    "voice": "allied_commander"
   },
@@ -49,7 +53,8 @@
    "n": 1,
    "who": "司令",
    "text": {
-    "zh": "司令部决定，把她们移交给受监管的收容机构。"
+    "zh": "司令部决定，把她们移交给受监管的收容机构。",
+    "en": "Command has decided to hand them over to a supervised containment agency."
    },
    "voice": "allied_commander"
   },
@@ -59,7 +64,8 @@
    "n": 2,
    "who": "司令",
    "text": {
-    "zh": "你负责把车队送到港口。按计划办。"
+    "zh": "你负责把车队送到港口。按计划办。",
+    "en": "You get the convoy to the port. Stick to the plan."
    },
    "voice": "allied_commander"
   },
@@ -69,7 +75,8 @@
    "n": 3,
    "who": "沃斯",
    "text": {
-    "zh": "车队要穿过札幌的雪祭会场。帝国残部在冰雕底下挖了地道。"
+    "zh": "车队要穿过札幌的雪祭会场。帝国残部在冰雕底下挖了地道。",
+    "en": "The convoy has to cross the Snow Festival grounds in Sapporo. Imperial remnants dug tunnels under the ice sculptures."
    },
    "voice": "allied_intel"
   },
@@ -79,7 +86,8 @@
    "n": 4,
    "who": "沃斯",
    "text": {
-    "zh": "雪祭的号角一响，他们就从地道里钻出来抢车。"
+    "zh": "雪祭的号角一响，他们就从地道里钻出来抢车。",
+    "en": "When the festival horn sounds, they pour out of the tunnels and grab the trucks."
    },
    "voice": "allied_intel"
   },
@@ -89,7 +97,8 @@
    "n": 5,
    "who": "沃斯",
    "text": {
-    "zh": "我申请了一个连的冰幕工兵。"
+    "zh": "我申请了一个连的冰幕工兵。",
+    "en": "I've requested a company of ice engineers."
    },
    "voice": "allied_intel"
   },
@@ -99,7 +108,8 @@
    "n": 6,
    "who": "司令",
    "text": {
-    "zh": "给你两个。一人一道门，够了。"
+    "zh": "给你两个。一人一道门，够了。",
+    "en": "You get two. One per gate. That's enough."
    },
    "voice": "allied_commander"
   },
@@ -109,7 +119,8 @@
    "n": 7,
    "who": "沃斯",
    "text": {
-    "zh": "……长官，会场有三条街。"
+    "zh": "……长官，会场有三条街。",
+    "en": "...Sir, the grounds have three streets."
    },
    "voice": "allied_intel"
   },
@@ -119,7 +130,8 @@
    "n": 8,
    "who": "司令",
    "text": {
-    "zh": "雪祭照常开放，号角照常吹。外交上的事你别管。"
+    "zh": "雪祭照常开放，号角照常吹。外交上的事你别管。",
+    "en": "The festival stays open, the horns keep blowing. Diplomacy is not your concern."
    },
    "voice": "allied_commander"
   },
@@ -129,7 +141,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "车队进场了。往东穿过会场，就是港口。"
+    "zh": "车队进场了。往东穿过会场，就是港口。",
+    "en": "The convoy is in. East across the grounds, and that's the port."
    },
    "voice": "allied_intel"
   },
@@ -139,7 +152,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "三条街都通大路，地道口加固过，打不坏。"
+    "zh": "三条街都通大路，地道口加固过，打不坏。",
+    "en": "All three streets lead to main roads. The tunnel mouths are reinforced. You can't break them."
    },
    "voice": "allied_intel"
   },
@@ -149,7 +163,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "看见没有？他们只认车，不认路。"
+    "zh": "看见没有？他们只认车，不认路。",
+    "en": "See that? They only go after the trucks. They don't care about the road."
    },
    "voice": "allied_intel"
   },
@@ -159,7 +174,8 @@
    "n": 0,
    "who": "司令",
    "text": {
-    "zh": "车队出发。按计划办。"
+    "zh": "车队出发。按计划办。",
+    "en": "Convoy, move out. Stick to the plan."
    },
    "voice": "allied_commander"
   },
@@ -169,7 +185,8 @@
    "n": 1,
    "who": "沃斯",
    "text": {
-    "zh": "下一声号角还有多久，屏幕上看得到。"
+    "zh": "下一声号角还有多久，屏幕上看得到。",
+    "en": "You can see the time to the next horn on your screen."
    },
    "voice": "allied_intel"
   },
@@ -179,7 +196,8 @@
    "n": 2,
    "who": "沃斯",
    "text": {
-    "zh": "冰只撑半分钟，工兵冻完还得歇一阵。"
+    "zh": "冰只撑半分钟，工兵冻完还得歇一阵。",
+    "en": "The ice only holds for half a minute, and the engineers need a rest after each freeze."
    },
    "voice": "allied_intel"
   },
@@ -189,7 +207,8 @@
    "n": 0,
    "who": "播报",
    "text": {
-    "zh": "冰墙已就位。"
+    "zh": "冰墙已就位。",
+    "en": "Ice wall in place."
    },
    "voice": "allied_eva"
   },
@@ -199,7 +218,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "二号广场的冰雕也裂了。下一声，三条街一起来。"
+    "zh": "二号广场的冰雕也裂了。下一声，三条街一起来。",
+    "en": "The ice sculpture in Square Two has cracked as well. Next horn, all three streets at once."
    },
    "voice": "allied_intel"
   },
@@ -209,7 +229,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "墙还没好，号角可不等人！"
+    "zh": "墙还没好，号角可不等人！",
+    "en": "The wall's not ready, and the horn won't wait!"
    },
    "voice": "allied_intel"
   },
@@ -219,7 +240,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "护卫补上了，我从港口又调了一队。"
+    "zh": "护卫补上了，我从港口又调了一队。",
+    "en": "Escorts are back up. I called in another squad from the port."
    },
    "voice": "allied_intel"
   },
@@ -229,7 +251,8 @@
    "n": 0,
    "who": "播报",
    "text": {
-    "zh": "冰墙即将融化。"
+    "zh": "冰墙即将融化。",
+    "en": "Ice wall about to melt."
    },
    "voice": "allied_eva"
   },
@@ -239,7 +262,8 @@
    "n": 0,
    "who": "播报",
    "text": {
-    "zh": "关键单位遭到攻击。"
+    "zh": "关键单位遭到攻击。",
+    "en": "Critical unit under attack."
    },
    "eva": "Aeva_CritUnitUnderAtt"
   },
@@ -249,7 +273,8 @@
    "n": 1,
    "who": "沃斯",
    "text": {
-    "zh": "车停着就是活靶子！护卫快去接！"
+    "zh": "车停着就是活靶子！护卫快去接！",
+    "en": "A stopped truck is a sitting target! Escorts, get over there!"
    },
    "voice": "allied_intel"
   },
@@ -259,7 +284,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "两道墙一下用光，下一声号角就全开着了。"
+    "zh": "两道墙一下用光，下一声号角就全开着了。",
+    "en": "Both walls spent at once. At the next horn, every gate will be open."
    },
    "voice": "allied_intel"
   },
@@ -269,7 +295,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "有点小麻烦。港口桥头被堵了，车过不去。"
+    "zh": "有点小麻烦。港口桥头被堵了，车过不去。",
+    "en": "A little trouble. The bridge at the port is blocked. The trucks can't get through."
    },
    "voice": "allied_intel"
   },
@@ -279,7 +306,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "桥头那些兵是北营派来的。指挥所一倒，他们就得撤回去。"
+    "zh": "桥头那些兵是北营派来的。指挥所一倒，他们就得撤回去。",
+    "en": "Those troops on the bridge came from North Camp. Take out their command post and they'll have to pull back."
    },
    "voice": "allied_intel"
   },
@@ -289,7 +317,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "雪祭中场休息，号角停了。"
+    "zh": "雪祭中场休息，号角停了。",
+    "en": "Intermission at the festival. The horns have stopped."
    },
    "voice": "allied_intel"
   },
@@ -299,7 +328,8 @@
    "n": 1,
    "who": "沃斯",
    "text": {
-    "zh": "下半场开演之前，路得打通。"
+    "zh": "下半场开演之前，路得打通。",
+    "en": "We have to clear that road before the second half starts."
    },
    "voice": "allied_intel"
   },
@@ -309,7 +339,8 @@
    "n": 0,
    "who": "司令",
    "text": {
-    "zh": "计划有变。给你一座基地。拆掉北营的指挥所，把路打通。"
+    "zh": "计划有变。给你一座基地。拆掉北营的指挥所，把路打通。",
+    "en": "The plan has changed. You get a base. Take out North Camp's command post and clear the road."
    },
    "voice": "allied_commander"
   },
@@ -319,7 +350,8 @@
    "n": 0,
    "who": "科尔",
    "text": {
-    "zh": "路堵了？船多停一个钟头都是钱，小指挥官。"
+    "zh": "路堵了？船多停一个钟头都是钱，小指挥官。",
+    "en": "Road's blocked? Every extra hour my ship sits there costs money, little Commander."
    },
    "voice": "ft_security"
   },
@@ -329,7 +361,8 @@
    "n": 1,
    "who": "沃斯",
    "text": {
-    "zh": "……收容机构的人，可真有礼貌。"
+    "zh": "……收容机构的人，可真有礼貌。",
+    "en": "...The containment agency's people are so polite."
    },
    "voice": "allied_intel"
   },
@@ -339,7 +372,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "北营还没发现我们。趁中场把基地建起来。"
+    "zh": "北营还没发现我们。趁中场把基地建起来。",
+    "en": "North Camp hasn't spotted us yet. Use the intermission to set up your base."
    },
    "voice": "allied_intel"
   },
@@ -349,7 +383,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "南坡脚下有一座油井。派工程师占了，钱来得快。"
+    "zh": "南坡脚下有一座油井。派工程师占了，钱来得快。",
+    "en": "There's an oil derrick at the foot of the south slope. Send an engineer to take it. The money comes fast."
    },
    "voice": "allied_intel"
   },
@@ -359,7 +394,8 @@
    "n": 1,
    "who": "沃斯",
    "text": {
-    "zh": "油井就在大街边上，北营回过神肯定先打那里。"
+    "zh": "油井就在大街边上，北营回过神肯定先打那里。",
+    "en": "The derrick is right by the main street. When North Camp wakes up, that's the first thing they'll hit."
    },
    "voice": "allied_intel"
   },
@@ -369,7 +405,8 @@
    "n": 0,
    "who": "播报",
    "text": {
-    "zh": "侦测到敌军正在集结。"
+    "zh": "侦测到敌军正在集结。",
+    "en": "Enemy forces massing."
    },
    "voice": "allied_eva"
   },
@@ -379,7 +416,8 @@
    "n": 1,
    "who": "沃斯",
    "text": {
-    "zh": "北营醒了。先来的是步兵。"
+    "zh": "北营醒了。先来的是步兵。",
+    "en": "North Camp is awake. Infantry first."
    },
    "voice": "allied_intel"
   },
@@ -389,7 +427,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "北营开始出海啸坦克了。你的防线该换换了。"
+    "zh": "北营开始出海啸坦克了。你的防线该换换了。",
+    "en": "North Camp is rolling out Tsunami tanks. Time to change your defenses."
    },
    "voice": "allied_intel"
   },
@@ -399,7 +438,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "波能塔打得比你远。走后坡，先拆电厂。"
+    "zh": "波能塔打得比你远。走后坡，先拆电厂。",
+    "en": "Wave-Force towers outrange you. Take the back slope. Power plant first."
    },
    "voice": "allied_intel"
   },
@@ -409,7 +449,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "北高原上有矿和油井，拆干净了就是你的。"
+    "zh": "北高原上有矿和油井，拆干净了就是你的。",
+    "en": "There's ore and oil on the north plateau. Clear it out and it's yours."
    },
    "voice": "allied_intel"
   },
@@ -419,7 +460,8 @@
    "n": 1,
    "who": "沃斯",
    "text": {
-    "zh": "记住，指挥所一倒，车队马上走。"
+    "zh": "记住，指挥所一倒，车队马上走。",
+    "en": "Remember, the moment the command post falls, the convoy moves."
    },
    "voice": "allied_intel"
   },
@@ -429,7 +471,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "电视塔有画面了。海上停着几艘运输船。"
+    "zh": "电视塔有画面了。海上停着几艘运输船。",
+    "en": "The TV tower is giving us a picture. There are transport ships out at sea."
    },
    "voice": "allied_intel"
   },
@@ -439,7 +482,8 @@
    "n": 1,
    "who": "沃斯",
    "text": {
-    "zh": "船上是鬼王。冰墙对它来说，怕是薄了点。"
+    "zh": "船上是鬼王。冰墙对它来说，怕是薄了点。",
+    "en": "King Oni is on board. An ice wall might be a little thin for that."
    },
    "voice": "allied_intel"
   },
@@ -449,7 +493,8 @@
    "n": 0,
    "who": "司令",
    "text": {
-    "zh": "指挥官，中场休息可不会一直休下去。"
+    "zh": "指挥官，中场休息可不会一直休下去。",
+    "en": "Commander, the intermission won't last forever."
    },
    "voice": "allied_commander"
   },
@@ -459,7 +504,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "正坡打不上去就绕。后坡的电厂，看见了吗？"
+    "zh": "正坡打不上去就绕。后坡的电厂，看见了吗？",
+    "en": "If the front slope won't break, go around. See the power plant on the back slope?"
    },
    "voice": "allied_intel"
   },
@@ -469,7 +515,8 @@
    "n": 0,
    "who": "科尔",
    "text": {
-    "zh": "总算。别让我的货再少一辆。"
+    "zh": "总算。别让我的货再少一辆。",
+    "en": "About time. Don't let me lose another piece of cargo."
    },
    "voice": "ft_security"
   },
@@ -479,7 +526,8 @@
    "n": 1,
    "who": "沃斯",
    "text": {
-    "zh": "他的货？……算了，桥头通了。"
+    "zh": "他的货？……算了，桥头通了。",
+    "en": "His cargo? ...Never mind. The bridge is open."
    },
    "voice": "allied_intel"
   },
@@ -489,7 +537,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "后半程也有三个口子。这回地道口就开在口子上。"
+    "zh": "后半程也有三个口子。这回地道口就开在口子上。",
+    "en": "Three gates again in the second half. This time the tunnel mouths are right on the gates."
    },
    "voice": "allied_intel"
   },
@@ -499,7 +548,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "雪祭评委还给这几座发了金奖。"
+    "zh": "雪祭评委还给这几座发了金奖。",
+    "en": "The festival judges even gave these ones gold medals."
    },
    "voice": "allied_intel"
   },
@@ -509,7 +559,8 @@
    "n": 1,
    "who": "司令",
    "text": {
-    "zh": "那就连奖牌一起冻上。"
+    "zh": "那就连奖牌一起冻上。",
+    "en": "Then freeze the medals in with them."
    },
    "voice": "allied_commander"
   },
@@ -519,7 +570,8 @@
    "n": 0,
    "who": "播报",
    "text": {
-    "zh": "车队即将出发。"
+    "zh": "车队即将出发。",
+    "en": "Convoy departing shortly."
    },
    "voice": "allied_eva"
   },
@@ -529,7 +581,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "运输船往东街口外面靠过去了。"
+    "zh": "运输船往东街口外面靠过去了。",
+    "en": "The transports are moving up outside the east gate."
    },
    "voice": "allied_intel"
   },
@@ -539,7 +592,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "下半场就要开演了。炮都架好了吗？"
+    "zh": "下半场就要开演了。炮都架好了吗？",
+    "en": "The second half is about to start. Are your guns in place?"
    },
    "voice": "allied_intel"
   },
@@ -549,7 +603,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "号角响了，三个口子都有人。"
+    "zh": "号角响了，三个口子都有人。",
+    "en": "The horn's gone. All three gates are manned."
    },
    "voice": "allied_intel"
   },
@@ -559,7 +614,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "鬼王上岸了！它不找车，找冰！"
+    "zh": "鬼王上岸了！它不找车，找冰！",
+    "en": "King Oni's ashore! It's not after the trucks. It's after the ice!"
    },
    "voice": "allied_intel"
   },
@@ -569,7 +625,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "它们一直在墙后面等着。"
+    "zh": "它们一直在墙后面等着。",
+    "en": "They've been waiting behind those walls the whole time."
    },
    "voice": "allied_intel"
   },
@@ -579,7 +636,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "它砸墙的时候是站着不动的。"
+    "zh": "它砸墙的时候是站着不动的。",
+    "en": "It stands still while it smashes a wall."
    },
    "voice": "allied_intel"
   },
@@ -589,7 +647,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "等等，来接货的船挂的是未来科技的旗。"
+    "zh": "等等，来接货的船挂的是未来科技的旗。",
+    "en": "Wait. The ship coming for the cargo is flying a Futuretech flag."
    },
    "voice": "allied_intel"
   },
@@ -599,7 +658,8 @@
    "n": 1,
    "who": "司令",
    "text": {
-    "zh": "收容机构是他们承包的。专心护送。"
+    "zh": "收容机构是他们承包的。专心护送。",
+    "en": "Futuretech runs that containment agency. Focus on the escort."
    },
    "voice": "allied_commander"
   },
@@ -609,7 +669,8 @@
    "n": 2,
    "who": "沃斯",
    "text": {
-    "zh": "……收到。"
+    "zh": "……收到。",
+    "en": "...Understood."
    },
    "voice": "allied_intel"
   },
@@ -619,7 +680,8 @@
    "n": 0,
    "who": "播报",
    "text": {
-    "zh": "关键单位遭到攻击。"
+    "zh": "关键单位遭到攻击。",
+    "en": "Critical unit under attack."
    },
    "eva": "Aeva_CritUnitUnderAtt"
   },
@@ -629,7 +691,8 @@
    "n": 0,
    "who": "科尔",
    "text": {
-    "zh": "货收到了，小指挥官。替我谢谢你们司令。"
+    "zh": "货收到了，小指挥官。替我谢谢你们司令。",
+    "en": "Cargo received, little Commander. Thank your general for me."
    },
    "voice": "ft_security"
   },
@@ -639,7 +702,8 @@
    "n": 1,
    "who": "沃斯",
    "text": {
-    "zh": "那是未来科技的安保主管。这道转运命令是谁签的，我去查。"
+    "zh": "那是未来科技的安保主管。这道转运命令是谁签的，我去查。",
+    "en": "That's Futuretech's head of security. I'll find out who signed that transfer order."
    },
    "voice": "allied_intel"
   },
@@ -649,7 +713,8 @@
    "n": 2,
    "who": "司令",
    "text": {
-    "zh": "任务完成。下一站巴拿马，苏联人在运河底下打洞。"
+    "zh": "任务完成。下一站巴拿马，苏联人在运河底下打洞。",
+    "en": "Mission complete. Next stop, Panama. The Soviets are digging under the canal."
    },
    "voice": "allied_commander"
   },
@@ -659,7 +724,8 @@
    "n": 0,
    "who": "播报",
    "text": {
-    "zh": "关键单位损失。"
+    "zh": "关键单位损失。",
+    "en": "Critical unit lost."
    },
    "eva": "Aeva_CritUnitLost"
   },
@@ -669,7 +735,8 @@
    "n": 1,
    "who": "沃斯",
    "text": {
-    "zh": "车被劫了。那一声号角，开着的是哪条街？"
+    "zh": "车被劫了。那一声号角，开着的是哪条街？",
+    "en": "The truck's been taken. Which street was open at that horn?"
    },
    "voice": "allied_intel"
   },
@@ -679,7 +746,8 @@
    "n": 0,
    "who": "播报",
    "text": {
-    "zh": "关键单位损失。"
+    "zh": "关键单位损失。",
+    "en": "Critical unit lost."
    },
    "eva": "Aeva_CritUnitLost"
   },
@@ -689,7 +757,8 @@
    "n": 1,
    "who": "沃斯",
    "text": {
-    "zh": "车在半路被截了。那道墙后面攒了多少人？"
+    "zh": "车在半路被截了。那道墙后面攒了多少人？",
+    "en": "Cut off halfway. How many men were waiting behind that wall?"
    },
    "voice": "allied_intel"
   }

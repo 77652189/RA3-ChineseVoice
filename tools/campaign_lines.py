@@ -3,6 +3,7 @@ rewrite of the script re-dubs only the lines it changed (docs/campaign_voice.md 
 
   python -I -X utf8 tools/campaign_lines.py sync [a4 s1 ...]   -> lines/campaign/<level>.json (every level by default);
                                                                  prints what is new, changed and gone
+  python -I -X utf8 tools/campaign_lines.py translate en file.json -> text.en of the lines {id: text} in the json
   python -I -X utf8 tools/campaign_lines.py status [--lang zh] -> per level: lines, who says them, what needs dubbing
   ix=third_party/index-tts/.venv/Scripts/python.exe  qw=third_party/qwen3-tts/.venv/Scripts/python.exe
   $ix -I -X utf8 tools/campaign_lines.py dub index [--takes 3] [--ids A4_004 ...] [--sample 3] [--lang zh]
@@ -154,6 +155,28 @@ def sync(level):
         print(f'  删 {g} {before[g]["who"]}: {before[g]["text"][SOURCE]}')
     print(f'{level}: {len(lines)} 句 -> {path}')
     return out
+
+
+def translate(lang, path):
+    """Put the translations of {line id: text} (a json file) into the tables as text[lang]; an id no table has, or the
+    source language, is refused. The Chinese text is never touched (a changed one drops the translations at sync)."""
+    if lang == SOURCE:
+        sys.exit(f'{SOURCE} is the source of every translation, edit the flow script')
+    with open(path, encoding='utf-8') as f:
+        given = json.load(f)
+    for p in sorted(glob.glob(os.path.join(TABLE, '*.json'))):
+        t = json.load(open(p, encoding='utf-8'))
+        hit = [o for o in t['lines'] if o['id'] in given]
+        for o in hit:
+            if isinstance(o['text'], str):
+                o['text'] = {SOURCE: o['text']}
+            o['text'][lang] = given.pop(o['id'])
+        if hit:
+            with open(p, 'w', encoding='utf-8') as f:
+                json.dump(t, f, ensure_ascii=False, indent=1)
+            print(f'{t["level"]}: {len(hit)} lines get text.{lang}')
+    if given:
+        sys.exit('no such line: ' + ', '.join(sorted(given)))
 
 
 def load_done():
@@ -379,6 +402,9 @@ def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('sync').add_argument('levels', nargs='*')
+    p = sub.add_parser('translate')
+    p.add_argument('lang')
+    p.add_argument('file')
     for name in ('status', 'listen', 'dub', 'pick'):
         p = sub.add_parser(name)
         p.add_argument('--lang', default=SOURCE)
@@ -392,6 +418,8 @@ def main():
     if args.cmd == 'sync':
         for lv in args.levels or levels():
             sync(lv)
+    elif args.cmd == 'translate':
+        translate(args.lang, args.file)
     elif args.cmd == 'dub':
         dub(args.route, args.takes, args.ids, args.sample, args.lang)
     elif args.cmd == 'pick':
