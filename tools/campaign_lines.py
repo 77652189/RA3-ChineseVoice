@@ -3,6 +3,7 @@ rewrite of the script re-dubs only the lines it changed (docs/campaign_voice.md 
 
   python -I -X utf8 tools/campaign_lines.py sync [a4 s1 ...]   -> lines/campaign/<level>.json (every level by default);
                                                                  prints what is new, changed and gone
+  python -I -X utf8 tools/campaign_lines.py route A4 [--version zh|intl] -> json: the recording each line plays in a version
   python -I -X utf8 tools/campaign_lines.py translate en file.json -> text.en of the lines {id: text} in the json
   python -I -X utf8 tools/campaign_lines.py status [--lang zh] -> per level: lines, who says them, what needs dubbing
   ix=third_party/index-tts/.venv/Scripts/python.exe  qw=third_party/qwen3-tts/.venv/Scripts/python.exe
@@ -40,7 +41,7 @@ WORK = os.path.join(ROOT, 'work', 'campaign')
 DONE = os.path.join(WORK, 'done.json')     # {lang: {id: {text, voice}}} of the audio made
 SOURCE = 'zh'                               # the language of the flow scripts
 ANNOUNCER = '播报'
-# the international version's dub language by faction (用户 2026-11-01); the Chinese version dubs everything in zh
+# a role's native language by faction (ADR 0013, 用户 2026-11-01): the story roles speak it in both versions
 FACTION_LANG = {'盟军': 'en', '未来科技': 'en', '苏联': 'ru', '帝国': 'ja'}
 EVA_PREFIX = {'盟军': 'Aeva_', '苏联': 'Seva_', '帝国': 'Ieva_'}
 PUNCT = re.compile(r'[\s，。！？、；：…—“”‘’"\'.,!?]')
@@ -210,16 +211,161 @@ def cast_factions():
     return out
 
 
+def intel_officers():
+    """The role keys whose 身份 in cast.md is 情报官 (沃斯、卡佳、千岁): they are dubbed in zh too."""
+    out = set()
+    with open(os.path.join(FLOW, 'cast.md'), encoding='utf-8') as f:
+        for ln in f:
+            c = [x.strip() for x in ln.strip().strip('|').split('|')]
+            if ln.startswith('|') and len(c) >= 4 and c[3] == '情报官':
+                out.add(c[0])
+    return out
+
+
 def voice_lang(t, o):
-    """The language a line is spoken in the international version: its own `voice_lang`, else its speaker's faction,
-    else (announcer, unit voices) the side the level is played from."""
+    """The native language of a line: its own `voice_lang`, else its speaker's faction, else (announcer, unit voices)
+    the side the level is played from."""
     return o.get('voice_lang') or FACTION_LANG.get(cast_factions().get(o.get('who')) or t.get('side'))
 
 
+def localized(t, o):
+    """Is the line one of the three kinds that also get a Chinese recording (ADR 0013): the announcer, an intelligence
+    officer, a new unit's voice? The story roles' dialogue is recorded once, in their native language, for both versions."""
+    return o.get('who') == ANNOUNCER or bool(t.get('unit')) or o.get('who') in intel_officers()
+
+
+def dub_langs(t, o):
+    """The languages this line has to be recorded in."""
+    return [SOURCE, voice_lang(t, o)] if localized(t, o) else [voice_lang(t, o)]
+
+
 def spoken_in(t, o, lang):
-    """Does `lang`'s audio contain this line? The Chinese version is spoken wholly in zh; any other language only holds
-    the lines of the speakers that speak it."""
-    return lang == SOURCE or voice_lang(t, o) == lang
+    """Does `lang`'s audio contain this line?"""
+    return lang in dub_langs(t, o)
+
+
+def route(t, version):
+    """Which recording each line of a level plays in a version of the game ('zh': Chinese subtitles, 'intl': English
+    subtitles; ADR 0013). [{event, who, audio_lang, wav, exists, interim, subtitle_lang, subtitle}], in table order. A
+    story role's line is its native recording in both versions; the announcer, the intelligence officers and a new unit's
+    voice are zh in the Chinese version and native in the international one. In the Chinese version a role line without
+    a native recording yet plays its zh recording from before ADR 0013 (`interim`, the A4 playtest), if there is one.
+    A retail announcer line (`eva`) has no wav: the event is the retail one."""
+    sub = SOURCE if version == 'zh' else 'en'
+    out = []
+    for o in t['lines']:
+        row = dict(event=f'CNV_{o["id"]}', who=o['who'], subtitle_lang=sub, subtitle=o['text'].get(sub, ''))
+        if o.get('eva'):
+            out.append({**row, 'event': o['eva'], 'audio_lang': None, 'wav': None, 'exists': True, 'interim': False})
+            continue
+        want = SOURCE if version == 'zh' and localized(t, o) else voice_lang(t, o)
+        for lang in [want] + ([SOURCE] if version == 'zh' and want != SOURCE else []):
+            wav = os.path.join(delivered(t['level'], lang), f'CNV_{o["id"]}.wav')
+            if os.path.exists(wav) or lang == want:
+                row.update(audio_lang=lang, wav=wav, exists=os.path.exists(wav), interim=lang != want)
+                if row['exists']:
+                    break
+        out.append(row)
+    return out
+
+
+def translate(lang, path):
+    """Put the translations of {line id: text} (a json file) into the tables as text[lang]; an id no table has, or the
+    source language, is refused. The Chinese text is never touched (a changed one drops the translations at sync)."""
+    if lang == SOURCE:
+        sys.exit(f'{SOURCE} is the source of every translation, edit the flow script')
+    with open(path, encoding='utf-8') as f:
+        given = json.load(f)
+    for p in sorted(glob.glob(os.path.join(TABLE, '*.json'))):
+        t = json.load(open(p, encoding='utf-8'))
+        hit = [o for o in t['lines'] if o['id'] in given]
+        for o in hit:
+            if isinstance(o['text'], str):
+                o['text'] = {SOURCE: o['text']}
+            o['text'][lang] = given.pop(o['id'])
+        if hit:
+            with open(p, 'w', encoding='utf-8') as f:
+                json.dump(t, f, ensure_ascii=False, indent=1)
+            print(f'{t["level"]}: {len(hit)} lines get text.{lang}')
+    if given:
+        sys.exit('no such line: ' + ', '.join(sorted(given)))
+
+
+def load_done():
+    return json.load(open(DONE, encoding='utf-8')) if os.path.exists(DONE) else {}
+
+
+ACCENT = os.path.join(os.path.dirname(PILOT), 'accent.json')
+
+
+def accent_refs():
+    """{voice id: speaker reference wav, relative to work/voice_design} for the voices that speak with a trace of
+    their nation's accent (tools/accent_levels.py: the Mandarin reference with part of a native-language sentence
+    after it; its spk_<level>.wav). A voice not listed uses the reference the user picked."""
+    return json.load(open(ACCENT, encoding='utf-8')) if os.path.exists(ACCENT) else {}
+
+
+def voice_ref(voice, sel):
+    import voice_design as vd
+    ref = accent_refs().get(voice)
+    return os.path.join(vd.OUT, ref) if ref else vd.ref_path(voice, sel[voice])
+
+
+def cast_factions():
+    """{role key: faction} from the 阵营 column of the flow scripts' cast table (cast.md)."""
+    out = {}
+    with open(os.path.join(FLOW, 'cast.md'), encoding='utf-8') as f:
+        for ln in f:
+            c = [x.strip() for x in ln.strip().strip('|').split('|')]
+            if ln.startswith('|') and len(c) >= 3 and c[2] in FACTION_LANG:
+                out.setdefault(c[0], c[2])
+    return out
+
+
+def intel_officers():
+    """The role keys whose 身份 in cast.md is 情报官 (沃斯、卡佳、千岁): they are dubbed in zh too."""
+    out = set()
+    with open(os.path.join(FLOW, 'cast.md'), encoding='utf-8') as f:
+        for ln in f:
+            c = [x.strip() for x in ln.strip().strip('|').split('|')]
+            if ln.startswith('|') and len(c) >= 4 and c[3] == '情报官':
+                out.add(c[0])
+    return out
+
+
+def voice_lang(t, o):
+    """The native language of a line: its own `voice_lang`, else its speaker's faction, else (announcer, unit voices)
+    the side the level is played from."""
+    return o.get('voice_lang') or FACTION_LANG.get(cast_factions().get(o.get('who')) or t.get('side'))
+
+
+def localized(t, o):
+    """Is the line one of the three kinds that also get a Chinese recording (ADR 0013): the announcer, an intelligence
+    officer, a new unit's voice? The story roles' dialogue is recorded once, in their native language, for both versions."""
+    return o.get('who') == ANNOUNCER or bool(t.get('unit')) or o.get('who') in intel_officers()
+
+
+def dub_langs(t, o):
+    """The languages this line has to be recorded in."""
+    return [SOURCE, voice_lang(t, o)] if localized(t, o) else [voice_lang(t, o)]
+
+
+def spoken_in(t, o, lang):
+    """Does `lang`'s audio contain this line?"""
+    return lang in dub_langs(t, o)
+
+
+def version_lang(t, o, version, delivered_langs=()):
+    """The language of the recording a version of the game plays for this line. version: 'zh' (Chinese subtitles) or
+    'intl' (English subtitles). A story role's line is its native recording in both; localized lines are zh in the
+    Chinese version and native in the international one. A role line not recorded in its native language yet falls back
+    to its zh recording of before ADR 0013 (kept for the A4 playtest), if there is one: `delivered_langs`."""
+    native = voice_lang(t, o)
+    if version == 'zh' and localized(t, o):
+        return SOURCE
+    if native in delivered_langs or SOURCE not in delivered_langs:
+        return native
+    return SOURCE
 
 
 def voice_tag(o, lang=SOURCE):
@@ -395,7 +541,7 @@ def current(t, done, lang=SOURCE):
     """The lines of a table with audio in `lang` for their text and voice now, or played as a retail announcer line."""
     have = done.get(lang, {})
     return [o for o in t['lines'] if (o.get('eva') and lang == SOURCE) or (o.get('voice') and o['text'].get(lang)
-                                                                         and spoken_in(t, o, lang)
+                                                                         and (spoken_in(t, o, lang) or lang == SOURCE)
                                                                          and have.get(o['id']) == made(o, lang))]
 
 
@@ -429,6 +575,9 @@ def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('sync').add_argument('levels', nargs='*')
+    p = sub.add_parser('route')
+    p.add_argument('level')
+    p.add_argument('--version', choices=('zh', 'intl'), default='zh')
     p = sub.add_parser('translate')
     p.add_argument('lang')
     p.add_argument('file')
@@ -445,6 +594,12 @@ def main():
     if args.cmd == 'sync':
         for lv in args.levels or levels():
             sync(lv)
+    elif args.cmd == 'route':
+        t = next(t for t in tables() if t['level'] == args.level.upper())
+        rows = route(t, args.version)
+        print(json.dumps(rows, ensure_ascii=False, indent=1))
+        print(f'{len(rows)} lines, {sum(1 for r in rows if not r["exists"])} without a recording yet, '
+              f'{sum(1 for r in rows if r["interim"] and r["exists"])} on the old zh recording', file=sys.stderr)
     elif args.cmd == 'translate':
         translate(args.lang, args.file)
     elif args.cmd == 'dub':
