@@ -9,8 +9,8 @@
    "n": 0,
    "who": "沃斯",
    "text": {
-    "zh": "工兵都没了？再给你两个。让他们躲在车后面。",
-    "en": "Out of engineers already? Here, two more. Keep them behind the trucks."
+    "zh": "又补来一个冰幕工兵。让他躲在车后面。",
+    "en": "Another ice engineer is on his way. Keep him behind the trucks."
    },
    "voice": "allied_intel"
   },
@@ -20,15 +20,26 @@
    "n": 0,
    "who": "科尔",
    "text": {
-    "zh": "我船上有两辆坦克一队兵，借你。弄坏了照价赔。",
-    "en": "Two tanks and a squad aboard my ship. Borrow them. Break them, you pay for them."
+    "zh": "我的兵借你。弄坏了照价赔。",
+    "en": "My troops are yours to borrow. Break them, you pay for them."
    },
    "voice": "ft_security"
   },
   {
-   "id": "A4_071",
+   "id": "A4_094",
    "where": "保底「科尔借的兵」/台词",
    "n": 1,
+   "who": "沃斯",
+   "text": {
+    "zh": "港口来了两辆守护者，还有一队维和步兵。",
+    "en": "Two Guardians and a Peacekeeper squad just arrived at the port."
+   },
+   "voice": "allied_intel"
+  },
+  {
+   "id": "A4_071",
+   "where": "保底「科尔借的兵」/台词",
+   "n": 2,
    "who": "沃斯",
    "text": {
     "zh": "收容机构的船上，怎么会有我们的坦克？",
@@ -136,6 +147,17 @@
    "voice": "allied_commander"
   },
   {
+   "id": "A4_089",
+   "where": "简报",
+   "n": 9,
+   "who": "沃斯",
+   "text": {
+    "zh": "是。札幌人赏雪，比车里装的要紧多了。",
+    "en": "Yes. Sapporo came out to see the snow. That matters more than the cargo."
+   },
+   "voice": "allied_intel"
+  },
+  {
    "id": "A4_008",
    "where": "段「开场」/镜头[0]/台词",
    "n": 0,
@@ -202,6 +224,17 @@
    "voice": "allied_intel"
   },
   {
+   "id": "A4_090",
+   "where": "段「会场」/事件「第一声号角响，地道口出兵」/台词",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "游客在鼓掌。他们当这是节目。",
+    "en": "The tourists are applauding. They think it's a show."
+   },
+   "voice": "allied_intel"
+  },
+  {
    "id": "A4_014",
    "where": "段「会场」/事件「第一次冻上街口」/台词",
    "n": 0,
@@ -211,6 +244,17 @@
     "en": "Ice wall in place."
    },
    "voice": "allied_eva"
+  },
+  {
+   "id": "A4_091",
+   "where": "段「会场」/事件「冻住的街兵第一次掉头绕去别的街」/台词",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "真守规矩，抢车也不踩草坪。",
+    "en": "Such good manners. They'll hijack a convoy, but they won't step on the lawn."
+   },
+   "voice": "allied_intel"
   },
   {
    "id": "A4_075",
@@ -339,10 +383,21 @@
    "n": 0,
    "who": "司令",
    "text": {
-    "zh": "计划有变。给你一座基地。拆掉北营的指挥所，把路打通。",
-    "en": "The plan has changed. You get a base. Take out North Camp's command post and clear the road."
+    "zh": "计划有变。车队等不起。",
+    "en": "The plan has changed. The convoy can't wait."
    },
    "voice": "allied_commander"
+  },
+  {
+   "id": "A4_095",
+   "where": "段「港口生变」/镜头[3]/台词",
+   "n": 1,
+   "who": "沃斯",
+   "text": {
+    "zh": "基地车到了。拆掉北营的指挥所，把路打通。",
+    "en": "The MCV has arrived. Tear down the North Camp command post and open the road."
+   },
+   "voice": "allied_intel"
   },
   {
    "id": "A4_023",
@@ -488,15 +543,15 @@
    "voice": "allied_intel"
   },
   {
-   "id": "A4_030",
+   "id": "A4_096",
    "where": "段「北营」/卡住了「基地建好很久，还没人去北营」/台词",
    "n": 0,
-   "who": "司令",
+   "who": "沃斯",
    "text": {
-    "zh": "指挥官，中场休息可不会一直休下去。",
-    "en": "Commander, the intermission won't last forever."
+    "zh": "中场休息不会一直休下去。北营的指挥所还立着。",
+    "en": "The intermission won't last. North Camp's command post is still standing."
    },
-   "voice": "allied_commander"
+   "voice": "allied_intel"
   },
   {
    "id": "A4_031",
@@ -609,6 +664,17 @@
    "voice": "allied_intel"
   },
   {
+   "id": "A4_092",
+   "where": "段「最后一程」/事件「第一次冻住口子」/台词",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "这不是墙，是闸门。",
+    "en": "That's not a wall. It's a gate."
+   },
+   "voice": "allied_intel"
+  },
+  {
    "id": "A4_085",
    "where": "段「最后一程」/事件「运输船第一次靠岸」/台词",
    "n": 0,
@@ -640,6 +706,17 @@
     "en": "It stands still while it smashes a wall."
    },
    "voice": "allied_intel"
+  },
+  {
+   "id": "A4_093",
+   "where": "段「最后一程」/事件「鬼王第一次砸开冰墙」/台词",
+   "n": 0,
+   "who": "科尔",
+   "text": {
+    "zh": "帝国的门，帝国自己开。省了我一把钥匙。",
+    "en": "An Imperial gate, opened by the Empire itself. Saves me a key."
+   },
+   "voice": "ft_security"
   },
   {
    "id": "A4_043",
@@ -768,6 +845,7 @@
   "A4_015",
   "A4_018",
   "A4_019",
+  "A4_030",
   "A4_035",
   "A4_038",
   "A4_040",

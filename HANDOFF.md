@@ -2,16 +2,19 @@
 
 状态与路线以 `docs/phase2_scope.md` 为准。
 
-## 当前切片：通讯画面试验（说话头像 + 全屏过场，2026-11-01 总控交的，用户亲口批准下载、不限流）
-- **目标**：①口型驱动：沃斯定妆照 + 她 A4 的 2 句中文 + 2 句英文 → 288×288、24 fps 说话视频，对比 2 个模型，做试听页（每段写生成秒数和显存）；②MiniMax H3 本地试跑 5 秒 A4 开场雪祭会场（768p），报跑没跑通、显存峰值、每段几分钟、画质，视频放进同一个试听页。产出都在 `work/cutscene_probe/`，**不动 Mods、不提交 CampaignLab**。显卡任务先拿锁（`shared/locks`，注意死进程留下的锁）。
-- **已做**：定妆照 `work/cutscene_probe/portrait/voss/p1.png`（`tools/portrait_gpt.py`，走 Codex，成功，质量够）；音频 `work/cutscene_probe/audio/{zh_CNV_A4_004,zh_CNV_A4_050,en_CNV_A4_050,en_CNV_A4_021}.wav`（各约 5.5 s）；`work/cutscene_probe/README.md`（候选模型、许可证、大小、来源，含 MiniMax 核对）。
-- **环境**：`third_party/comfyui`（ComfyUI + torch 2.7.1 cu128，`.venv` 用 uv 管理的 3.12.15 解释器建的；**别跑 `uv python install`/`uv venv --python 3.12`，uv 的托管 python 目录有损坏的 minor 链接，直接传解释器完整路径**）+ custom_nodes：ComfyUI-WanVideoWrapper、ComfyUI-GGUF、ComfyUI-VideoHelperSuite、ComfyUI_EchoMimic。torch 能用 5060 Ti。third_party 不进 git。
-- **下载**（后台 `work/logs/dl_infinitetalk.py`，日志 `dl_infinitetalk.log`，末行 ALL_DONE 才算完；约 21.9 GB，断了重跑会续）：Wan2.1-I2V-14B-480P Q4_K_M（city96，11.3 GB）、InfiniteTalk Single Q4_K_M（Kijai，1.4 GB）、Wan VAE bf16、umt5 fp8、clip_vision_h、lightx2v I2V rank64 LoRA、wav2vec2-chinese-base fp16，都放进 `third_party/comfyui/models/` 对应文件夹。
-- **下一步**：
-  1. 模型一 InfiniteTalk：参照 `custom_nodes/ComfyUI-WanVideoWrapper/example_workflows/wanvideo_2_1_14B_I2V_InfiniteTalk_example_03.json`（读过：模型加载用 GGUF，block swap 20，lightx2v 4～6 步，`MultiTalkWav2VecEmbeds`，输出 25 fps，图缩到 832×480；人声分离那个节点可以不要，音频本来就干净）。写成 API 格式 workflow，用 ComfyUI 的 `/prompt` 接口（`python main.py --listen 127.0.0.1`）跑；输出缩到 288×288、24 fps，记生成秒数和显存峰值（`nvidia-smi` 轮询或 torch.cuda.max_memory_allocated）。官方环境在 Blackwell 上不可用，所以只走 ComfyUI；跑不起来就用 MuseTalk 1.5 保底（MIT，几乎不吃显存，但头不动）。
-  2. 模型二 EchoMimicV3 Flash（还没下载）：权重 HF `BadToBest/EchoMimicV3` 的 `echomimicv3-flash-pro/`（3.73 GB），底模 `alibaba-pai/Wan2.1-Fun-V1.1-1.3B-InP`（整仓 19.8 GB，只取需要的：DiT 3.13、T5、CLIP、VAE）、中文 wav2vec2（`TencentGameMate/chinese-wav2vec2-base`，0.38 GB pytorch_model.bin）。具体放哪个文件夹先读 `custom_nodes/ComfyUI_EchoMimic/README`，下载前核对大小。
-  3. MiniMax H3（**还没下载，也还没得到对"实际 32～36 GB"的确认**，总控转述时说 15.5 GB，那只是扩散模型一项）：HF `Abiray/Minimax-H3-nvfp4-INT4-INT8-Convrot`，16GB 用 INT4 或 MIXED 扩散模型 + INT4 文本编码器 15.0 GB + video VAE 5.21 GB + audio VAE 0.6 GB；页面没给 ComfyUI 步骤，能否加载未验证。**许可证：不含美国、欧盟、英国、韩国，在这四地"展示输出"未获授权；公开发布的生成视频要标注为 AI 生成**——国际版 mod 面向全球玩家，放进发布版前要告诉用户。用户说自己不在这四地，本地试跑可以。
-  4. 试听页：每个模型 × 每句话一段视频，写生成秒数和显存，放 `work/cutscene_probe/index.html`，报告路径。
+## 当前切片：通讯画面试验（说话头像 + 全屏过场，2026-11-01 总控交的；下载许可是用户亲口给的，H3 那项除外）
+- **口音驱动两个模型都跑通了（2026-11-02）**，试听页 `work/cutscene_probe/index.html`（视频在 `video/`，数字在 `results.json`，脚本 `tools/cutscene_probe.py`、`tools/cutscene_probe_page.py`）。沃斯定妆照 + 她 A4 的 2 句中文 2 句英文，输出 288×288 / 24 fps，RTX 5060 Ti 16 GB：
+  - **InfiniteTalk**（Wan2.1 14B Q4_K_M + InfiniteTalk Q4_K_M + lightx2v 6 步，480×480 生成，块交换 20）：每段 7.3～8.8 分钟（首段含冷加载 437 s），显存峰值 11.9～12.4 GB（整卡，含桌面约 2.3 GB）。头动和表情更丰富，偶有半闭眼帧；成片比音频多约 0.6 s。
+  - **EchoMimicV3 Flash**（1.3B，8 步，512×512 生成）：每段 5.7～7 分钟（首段 418 s），显存首段 14.0 GB、之后约 10 GB。画面更稳、头几乎不动；成片长度等于音频。
+  - 嘴型对不对、哪个更好看，**要人看试听页**（静帧只能看出两者画质都够、人脸没崩）。
+- **A4 说话头像已交付（11-02，用户选了 InfiniteTalk，总控挑了 10 句）**：`work/campaign/{zh,en}/A4/video/CNV_A4_{008,010,020,021,025,033,034,050,082,095}.mp4`（总控改名单：打仗时说的 043/064/076/085/090 不进游戏，已做的留着）（288×288、24 fps，片长截到等于音频，带音频轨；每语言各 10 段，3.5～10.5 分钟/段）。命令 `python -X utf8 tools/cutscene_probe.py campaign <lang> A4 <id...>`（要先开 ComfyUI，已做过的自动跳过）。
+- **A4 补配 11 句已交付**（关卡线 sync 后新增/改字：zh 沃斯 8 句，en 11 句；`lines/campaign/a4.json` 里的 `text.en` 是我写的，未提交）。
+- **MiniMax H3 本地能跑，而且不慢（11-02 二次试跑）**：上次"一步 21 分钟"的真正原因是 **PyTorch 是 cu128**——ComfyUI 的 comfy-kitchen CUDA 加速内核要 cu130 以上，否则整个量化矩阵乘走慢速 eager 路径；不是显存+内存换入换出（证据：w6a8 1344×768×124 的 1251 s/步 与 INT4 832×480×73 的 139 s/步，比值≈token 数之比；换 cu130 后同配置 5.1 s/步）。**新环境 `third_party/comfyui/.venv_cu130`**（torch 2.9.1+cu130，其余包与旧 `.venv` 同版本；旧 `.venv` 是 InfiniteTalk 用的，别动）。H3 用 cu130 环境，说话头像两个模型没在 cu130 下测过。
+  - 模型：`Winnougan/MiniMax-H3-INT4_Convrot_ComfyUI` 的 `minimax_h3_fl2va_pruned-w4a8_convrot_pruned.safetensors`（12.54 GB，整个装进显存，"loaded completely"），文本编码器仍用 Comfy-Org 的 nvfp4_awq（15.7 GB，先编码后被换出），VAE ×2 + turbo 8 步 LoRA；纯文字生成。旧的 w6a8（15.98 GB）还在 models 里，不用可删。
+  - 结果（RTX 5060 Ti 16 GB，turbo 8 步）：480p 832×480、73 帧（3 秒）：cu128 20.8 分钟（138.8 s/步）→ cu130 **72.7 秒（5.1 s/步）**；720p 1280×704、124 帧（5.2 秒）：**6.9 分钟（43.6 s/步）**，显存峰值 15.5 GB，内存峰值 23 GB（整机口径）。画质都很好（雪祭会场、冰雕、摊位、人群、车队），视频带模型自己生成的音轨（要丢掉）。成片在 `work/cutscene_probe/video/h3_*.mp4`，对比页 index.html 已加。
+  - 命令：`python -X utf8 tools/cutscene_probe.py h3 <标签> <unet 文件名> <宽> <高> <帧数> [步数]`（要先用 `.venv_cu130` 开 ComfyUI；帧数取 17k+5：73=3 秒，124=5 秒）。注意：开新 ComfyUI 前确认旧进程已杀，否则请求会打到旧实例（相同 workflow 会瞬间返回缓存结果）。
+  - 许可证：用户定了只在国内发布，地区限制不挡；公开发布的生成视频要标注为 AI 生成。
+- **环境坑（都已修，别再踩）**：HF 的 xet 下载通道在本机会卡死 → 用 `work/logs/dl_curl.sh` 这种 curl 续传（`-C -`，某条连接变慢就 kill 重连）；venv 里 torchaudio 被装成 2.11 → 已换 2.7.1+cu128；transformers 5.x 让 wav2vec2 `hidden_states` 为空 → 降到 4.57.3，同时 huggingface-hub 0.36.2、diffusers 0.35.2；EchoMimic 节点自己改了三处（`__init__.py` 给 mediapipe 加垫片、`wan_transformer3d_audio_2512.py` 的 `.dist` 容错），另装了 librosa/soundfile/decord。ComfyUI 启动要在 Bash 里直接跑 `.venv/Scripts/python.exe main.py`（PowerShell 下 venv 的 python 会报引号错）。GPU 锁已放掉。
 - 注意：用户可能在玩游戏，显卡先看 `nvidia-smi`。长命令放后台。
 
 ## 前一个切片：A4 国际版（2026-11-01，接在下面"口音强度"之前，那一节的"下一步"作废）
