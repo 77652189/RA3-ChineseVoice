@@ -186,19 +186,28 @@ def tried(lang, r):
     return bool(glob.glob(os.path.join(lang_dir(lang), '*', 'trial', f'{r}_*.wav')))
 
 
-def page(lang):
+SHORT = {'ft_security': '科尔', 'allied_eva': '盟军播报', 'ice_engineer': '冰幕工兵', 'allied_commander': '司令',
+         'allied_intel': '沃斯', 'soviet_leader': '别列津', 'soviet_intel': '卡佳', 'japan_intel': '千岁', 'empire_eva': '帝国播报'}
+
+
+def page(lang, only=None, recommend=None, out='index.html'):
+    """only: the characters of the page (default all of the language); recommend: {id: candidate} marked 推荐. A page
+    of `only` characters is replied to by Chinese short names ("科尔=0") and has no route question (IndexTTS2)."""
     import html
     import choose_takes
     choose_takes.OUT = lang_dir(lang)
     os.makedirs(lang_dir(lang), exist_ok=True)
     names = {c['id']: c['name'] for c in vd.pilot()}
     rows = []
-    for cid, d in LANGS[lang]['chars'].items():
+    chars = {cid: d for cid, d in LANGS[lang]['chars'].items() if not only or cid in only}
+    recommend = recommend or {}
+    for cid, d in chars.items():
         cells = []
         for k in CANDIDATES:
             if not os.path.exists(ref_wav(lang, cid, k)):
                 continue
             label = f'中文音色说{LANGS[lang]["label"]}（本来的音色）' if k == 'zh' else f'新造 {k}（描述{"甲乙"[int(k) % 2]}）'
+            star = ' <span class=rec>★ 推荐</span>' if recommend.get(cid) == k else ''
             ref = choose_takes.mp3(f'{cid}_ref{k}.mp3', ref_wav(lang, cid, k))
             lines = ''
             for lid in d['lines']:
@@ -211,34 +220,38 @@ def page(lang):
                         lines += f'{tag} <audio controls preload=none src="{src}"></audio> '
                     elif tried(lang, r) or (r == 'qwen' and lang != 'en'):
                         lines += f'{tag} <span class=mut>待配</span> '
-            cells.append(f'<tr><td><b>{html.escape(label)}</b><div class=mut>参考音</div>'
+            cells.append(f'<tr><td><b>{html.escape(label)}</b>{star}<div class=mut>参考音</div>'
                          f'<audio controls preload=none src="{ref}"></audio>'
                          f'<div><label><input type=radio name="{cid}" value="{k}"> 选这个音色</label></div></td>'
                          f'<td>{lines}</td></tr>')
         words = ''.join(f'<div class=mut>描述{"甲乙"[i]}：{html.escape(w)}</div>' for i, w in enumerate(d['instruct']))
         rows.append(f'<tr><td colspan=2><h2>{html.escape(names[cid])}</h2>{words}'
                     f'<div class=mut>参考句：{html.escape(d["ref"])}</div>'
-                    f'<div>配音用哪条路线：<label><input type=radio name="{cid}|route" value="index"> 配音一</label>'
-                    f'<label><input type=radio name="{cid}|route" value="qwen"> 配音二</label></div></td></tr>'
-                    + ''.join(cells))
-    n = len(LANGS[lang]['chars'])
-    doc = (f'<!doctype html><meta charset=utf-8><title>{LANGS[lang]["label"]}音色</title>{vd.STYLE}<h1>国际版{LANGS[lang]["label"]}：挑音色</h1>'
+                    + ('' if only else f'<div>配音用哪条路线：<label><input type=radio name="{cid}|route" value="index"> 配音一</label>'
+                       f'<label><input type=radio name="{cid}|route" value="qwen"> 配音二</label></div>')
+                    + '</td></tr>' + ''.join(cells))
+    n = len(chars)
+    head = ('<p><b>怎么回复：</b>每个角色选一个音色，点最上面的「复制结果」发给我，或者直接回「' + '　'.join(f'{SHORT[c]}={recommend.get(c, 0)}' for c in chars)
+            + '」这样的编号（编号就是每个候选名字里的数字；「中文音色说…」写 zh）。★ 推荐是我按音高和描述替你先选的，没有听过，不满意就换。</p>') if only else ''
+    doc = (f'<!doctype html><meta charset=utf-8><title>{LANGS[lang]["label"]}音色</title>{vd.STYLE}<style>.rec{{color:#2a9d3f;font-weight:bold}}</style>'
+           f'<h1>国际版{LANGS[lang]["label"]}：挑音色{"（只剩这几个角色）" if only else ""}</h1>{head}'
            f'<p>每个角色一个音色，和中文版是同一个人设，音色不必相同。「新造」是按英文描述凭空造的声音；「中文音色说{LANGS[lang]["label"]}」是'
            '中文版选定的那个音色直接念外语。右边是同一个音色配同样几句台词，配音一 = IndexTTS2，配音二 = Qwen3 克隆。'
            '每个角色选一个音色、一条路线，选完点「复制结果」发给我；都不行就不选，并告诉我差在哪。</p>'
            f'<div id=bar><button id=copy>复制结果</button><span id=n></span></div><table>{"".join(rows)}</table>'
            f'''<script>
-const KEY='voice-lang-{lang}';let saved={{}};try{{saved=JSON.parse(localStorage.getItem(KEY)||'{{}}')}}catch(e){{}}
+const KEY='voice-lang-{lang}{'-only' if only else ''}';let saved={{}};try{{saved=JSON.parse(localStorage.getItem(KEY)||'{{}}')}}catch(e){{}}
 const inputs=[...document.querySelectorAll('input[type=radio]')];
 function upd(){{const s={{}};inputs.filter(i=>i.checked).forEach(i=>s[i.name]=i.value);try{{localStorage.setItem(KEY,JSON.stringify(s))}}catch(e){{}}
 const ids=Object.keys(s).filter(k=>!k.includes('|'));
 document.getElementById('n').textContent='已选 '+ids.length+' / {n}';return s}}
 inputs.forEach(i=>{{if(saved[i.name]===i.value)i.checked=true;i.onchange=upd}});upd();
-document.getElementById('copy').onclick=async()=>{{const s=upd();const t='英文音色 '+Object.keys(s).filter(k=>!k.includes('|'))
-.map(k=>k+'='+s[k]+':'+(s[k+'|route']||'index')).join(' ');
+document.getElementById('copy').onclick=async()=>{{const s=upd();const SH={json.dumps(SHORT, ensure_ascii=False)};const ONLY={'true' if only else 'false'};
+const t='英文音色 '+Object.keys(s).filter(k=>!k.includes('|'))
+.map(k=>ONLY?(SH[k]||k)+'='+s[k]:k+'='+s[k]+':'+(s[k+'|route']||'index')).join(' ');
 try{{await navigator.clipboard.writeText(t)}}catch(e){{prompt('复制下面这行',t)}}document.getElementById('copy').textContent='已复制'}};
 </script>''')
-    dst = os.path.join(lang_dir(lang), 'index.html')
+    dst = os.path.join(lang_dir(lang), out)
     open(dst, 'w', encoding='utf-8').write(doc)
     print('->', dst)
 
@@ -247,6 +260,7 @@ def choose(lang, pairs):
     pick, routes = _json(lang, 'chosen'), _json(lang, 'route')
     for p in pairs:
         cid, v = p.split('=')
+        cid = {zh: i for i, zh in SHORT.items()}.get(cid, cid)
         k, _, r = v.partition(':')
         assert k in CANDIDATES and os.path.exists(ref_wav(lang, cid, k)), p
         pick[cid], routes[cid] = k, r or 'index'
@@ -265,7 +279,11 @@ def main():
     p = sub.add_parser('trial')
     p.add_argument('lang')
     p.add_argument('route', choices=('index', 'qwen'))
-    sub.add_parser('page').add_argument('lang')
+    p = sub.add_parser('page')
+    p.add_argument('lang')
+    p.add_argument('--only', nargs='*', help='characters of the page (id), default all')
+    p.add_argument('--recommend', nargs='*', default=[], help='id=k, marked 推荐')
+    p.add_argument('--out', default='index.html')
     p = sub.add_parser('choose')
     p.add_argument('lang')
     p.add_argument('pairs', nargs='+', help='id=k:route, e.g. allied_intel=2:index (k: 0..3 or zh)')
@@ -275,7 +293,7 @@ def main():
     elif a.cmd == 'trial':
         trial(a.lang, a.route)
     elif a.cmd == 'page':
-        page(a.lang)
+        page(a.lang, a.only, dict(x.split('=') for x in a.recommend), a.out)
     else:
         choose(a.lang, a.pairs)
 
