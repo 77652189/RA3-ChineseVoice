@@ -2,7 +2,19 @@
 
 状态与路线以 `docs/phase2_scope.md` 为准。
 
-## 当前切片：A4 国际版（2026-11-01，接在下面"口音强度"之前，那一节的"下一步"作废）
+## 当前切片：通讯画面试验（说话头像 + 全屏过场，2026-11-01 总控交的，用户亲口批准下载、不限流）
+- **目标**：①口型驱动：沃斯定妆照 + 她 A4 的 2 句中文 + 2 句英文 → 288×288、24 fps 说话视频，对比 2 个模型，做试听页（每段写生成秒数和显存）；②MiniMax H3 本地试跑 5 秒 A4 开场雪祭会场（768p），报跑没跑通、显存峰值、每段几分钟、画质，视频放进同一个试听页。产出都在 `work/cutscene_probe/`，**不动 Mods、不提交 CampaignLab**。显卡任务先拿锁（`shared/locks`，注意死进程留下的锁）。
+- **已做**：定妆照 `work/cutscene_probe/portrait/voss/p1.png`（`tools/portrait_gpt.py`，走 Codex，成功，质量够）；音频 `work/cutscene_probe/audio/{zh_CNV_A4_004,zh_CNV_A4_050,en_CNV_A4_050,en_CNV_A4_021}.wav`（各约 5.5 s）；`work/cutscene_probe/README.md`（候选模型、许可证、大小、来源，含 MiniMax 核对）。
+- **环境**：`third_party/comfyui`（ComfyUI + torch 2.7.1 cu128，`.venv` 用 uv 管理的 3.12.15 解释器建的；**别跑 `uv python install`/`uv venv --python 3.12`，uv 的托管 python 目录有损坏的 minor 链接，直接传解释器完整路径**）+ custom_nodes：ComfyUI-WanVideoWrapper、ComfyUI-GGUF、ComfyUI-VideoHelperSuite、ComfyUI_EchoMimic。torch 能用 5060 Ti。third_party 不进 git。
+- **下载**（后台 `work/logs/dl_infinitetalk.py`，日志 `dl_infinitetalk.log`，末行 ALL_DONE 才算完；约 21.9 GB，断了重跑会续）：Wan2.1-I2V-14B-480P Q4_K_M（city96，11.3 GB）、InfiniteTalk Single Q4_K_M（Kijai，1.4 GB）、Wan VAE bf16、umt5 fp8、clip_vision_h、lightx2v I2V rank64 LoRA、wav2vec2-chinese-base fp16，都放进 `third_party/comfyui/models/` 对应文件夹。
+- **下一步**：
+  1. 模型一 InfiniteTalk：参照 `custom_nodes/ComfyUI-WanVideoWrapper/example_workflows/wanvideo_2_1_14B_I2V_InfiniteTalk_example_03.json`（读过：模型加载用 GGUF，block swap 20，lightx2v 4～6 步，`MultiTalkWav2VecEmbeds`，输出 25 fps，图缩到 832×480；人声分离那个节点可以不要，音频本来就干净）。写成 API 格式 workflow，用 ComfyUI 的 `/prompt` 接口（`python main.py --listen 127.0.0.1`）跑；输出缩到 288×288、24 fps，记生成秒数和显存峰值（`nvidia-smi` 轮询或 torch.cuda.max_memory_allocated）。官方环境在 Blackwell 上不可用，所以只走 ComfyUI；跑不起来就用 MuseTalk 1.5 保底（MIT，几乎不吃显存，但头不动）。
+  2. 模型二 EchoMimicV3 Flash（还没下载）：权重 HF `BadToBest/EchoMimicV3` 的 `echomimicv3-flash-pro/`（3.73 GB），底模 `alibaba-pai/Wan2.1-Fun-V1.1-1.3B-InP`（整仓 19.8 GB，只取需要的：DiT 3.13、T5、CLIP、VAE）、中文 wav2vec2（`TencentGameMate/chinese-wav2vec2-base`，0.38 GB pytorch_model.bin）。具体放哪个文件夹先读 `custom_nodes/ComfyUI_EchoMimic/README`，下载前核对大小。
+  3. MiniMax H3（**还没下载，也还没得到对"实际 32～36 GB"的确认**，总控转述时说 15.5 GB，那只是扩散模型一项）：HF `Abiray/Minimax-H3-nvfp4-INT4-INT8-Convrot`，16GB 用 INT4 或 MIXED 扩散模型 + INT4 文本编码器 15.0 GB + video VAE 5.21 GB + audio VAE 0.6 GB；页面没给 ComfyUI 步骤，能否加载未验证。**许可证：不含美国、欧盟、英国、韩国，在这四地"展示输出"未获授权；公开发布的生成视频要标注为 AI 生成**——国际版 mod 面向全球玩家，放进发布版前要告诉用户。用户说自己不在这四地，本地试跑可以。
+  4. 试听页：每个模型 × 每句话一段视频，写生成秒数和显存，放 `work/cutscene_probe/index.html`，报告路径。
+- 注意：用户可能在玩游戏，显卡先看 `nvidia-smi`。长命令放后台。
+
+## 前一个切片：A4 国际版（2026-11-01，接在下面"口音强度"之前，那一节的"下一步"作废）
 - **参考音色的结论**（用户 11-01 听完）：真人语料（GLOBE_V2）和情感输入对照都否决了，**原创角色继续用 VoiceDesign 造的音色**，见 `docs/voice_corpus_survey.md` 开头。口音继续不做（"accent_trio 看结果写 accent.json"那步作废）。别再提公开语料；志愿者配音是以后的事，`work/voice_corpus/roles.json` 的参考音是可替换的。语料数据在 `work/voice_corpus/`（GLOBE 6 个分片约 2.7 GB，用不上可删）。脚本 `tools/corpus_refs.py`、`tools/corpus_emo_test.py` 已提交。
 - **做完的（第 1 步）**：`docs/campaign_voice.md` 第 7 节"多语言：字幕语言和配音语言分开"。代码在 `tools/campaign_lines.py`：`FACTION_LANG`、`cast_factions()`（读 cast.md 阵营列）、`voice_lang()`、`spoken_in()`；`todo/current/status` 只算该语言里有人说的句子，manifest 每项带 `voice_lang`；`dub/pick --lang 非 zh` 现在会报错退出（`need_own_voices`），等第 3 步接上各语言声线再放开。测试 `tests/test_campaign_lines.py`。已和关卡线（`local_3846ee54…`）对过接口，它那边的假设基本对。
 - **11-01 夜更新（ADR 0013 落地、英语配完）**：配音语言改按角色分（CampaignLab `docs/adr/0013-voice-language-by-role.md`，`docs/campaign_voice.md` 第 7 节已重写；`campaign_lines.py route <关> --version zh|intl` 查每句播哪条）。用户已挑音色（`chosen_en.json`：司令 3、沃斯 2、科尔 2、播报 2、冰幕工兵 0，路线 IndexTTS2；ru/ja 也有 `chosen_ru/ja.json`，路线是 Qwen3，只做试验，没正式配）。**A4 英语 65 句 + 冰幕工兵 46 句已配完**：`work/campaign/en/A4/`、`en/ICEENG/`（16 位单声道 wav + manifest.json），Whisper 校对 111 句最大 CER 0.15（ICEENG_023 "Brr... I mean, roger."），其余全 0。zh：沃斯 46 句、播报新句子、冰幕工兵 46 句（ADR 后不再带口音，已把 ice_engineer 从 `accent.json` 去掉，备份 `accent.json.bak_adr0013`）。**没提交 CampaignLab、没动 Mods**。下一步：等关卡线构建 CampA4En；需要时 ru/ja 正式配音按各自的 `chosen_*.json` 接着做（`dub qwen --lang ru`，没有 S1/J7 的 ru/ja 译文就先译）；S1/J7 里黑尔、普雷斯顿、施泰因的 en 音色还没造（`voice_lang.py` 的 `LANGS['en']['chars']` 里加描述）。
