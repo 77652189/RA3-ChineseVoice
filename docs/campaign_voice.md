@@ -131,5 +131,5 @@
 ### 7.7 现状
 
 - `zh` 配的是本地化句子（A4 沃斯 46 句已配；播报新句子；冰幕工兵 46 句待配）；剧情角色（司令、科尔……）的对话改成只配母语，不再配 zh。
-- A4（69 句）和冰幕工兵（46 句）的 `text.en` 已译；英语音色候选和试听页已出（`tools/voice_lang.py`），用户挑完才配 en 音频。ru、ja：Qwen3 VoiceDesign 造了候选音色并做了试配页；Qwen3 支持俄日语，IndexTTS2 不支持。
+- A4（69 句）和冰幕工兵（46 句）的 `text.en` 已译；用户已挑英语音色（`chosen_en.json`），A4 en 65 句、冰幕工兵 en 46 句已配并用 Whisper 核对（11-01）。ru、ja：Qwen3 VoiceDesign 造了候选音色并做了试配页；Qwen3 支持俄日语，IndexTTS2 不支持。
 - 外语配完先用 Whisper 转回文字核对（`pick --lang` 已按语言做这一步，CER 超标的句子要重配）；国际版发布前请会俄语、日语的人抽听。
