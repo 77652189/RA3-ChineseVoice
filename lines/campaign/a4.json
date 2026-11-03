@@ -31,8 +31,8 @@
    "n": 1,
    "who": "沃斯",
    "text": {
-    "zh": "港口来了两辆守护者，还有一队维和步兵。",
-    "en": "Two Guardians and a Peacekeeper squad just arrived at the port."
+    "zh": "港口来了两辆多功能步兵车，还有一队维和步兵。",
+    "en": "Two Multigunner IFVs and a Peacekeeper squad just arrived at the port."
    },
    "voice": "allied_intel"
   },
@@ -42,8 +42,8 @@
    "n": 2,
    "who": "沃斯",
    "text": {
-    "zh": "收容机构的船上，怎么会有我们的坦克？",
-    "en": "Why would a containment agency's ship be carrying our tanks?"
+    "zh": "收容机构的船上，怎么会有我们的步兵车？",
+    "en": "Why would a containment agency's ship be carrying our IFVs?"
    },
    "voice": "allied_intel"
   },
