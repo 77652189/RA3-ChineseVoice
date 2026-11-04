@@ -133,3 +133,12 @@
 - `zh` 配的是本地化句子（A4 沃斯 46 句已配；播报新句子；冰幕工兵 46 句待配）；剧情角色（司令、科尔……）的对话改成只配母语，不再配 zh。
 - A4（69 句）和冰幕工兵（46 句）的 `text.en` 已译；用户已挑英语音色（`chosen_en.json`），A4 en 65 句、冰幕工兵 en 46 句已配并用 Whisper 核对（11-01）。ru、ja：Qwen3 VoiceDesign 造了候选音色并做了试配页；Qwen3 支持俄日语，IndexTTS2 不支持。
 - 外语配完先用 Whisper 转回文字核对（`pick --lang` 已按语言做这一步，CER 超标的句子要重配）；国际版发布前请会俄语、日语的人抽听。
+
+## 8. 响度：所有交付的台词统一到同一个目标（2026-11-03）
+
+- **起因**：用户试玩 A4 中文版："男声播报的地方声音很小"。实测（`tools/loudness.py report`）：A4 配音交付时 −18.5～−25 LUFS，男声司令 −23.9、科尔 −25.1，沃斯（女声）−18.5（中）/ −21.3（英），播报 −17～−19；原版对白实测（`tools/loudness.py ref`，`work/campaign/loudness_ref.json`）：EVA −12.3、盟军情报官 −12.6、单位语音 −12.4、指挥官 −14.6、任务对白各角色 −12～−18，峰值全部贴 0 dBFS（原版是限幅过的，峰值响度比约 12 dB；TTS 的句子约 20 dB）。
+- **目标**：**−14 LUFS（整句积分响度），真峰值 ≤ −1 dBTP**。依据：原版对白中位在 −12.3（EVA、情报官）到 −14.6（指挥官）之间，取靠指挥官一侧，免得比原版的播报更响。数值在 `tools/loudness.py` 的 `TARGET_LUFS`，改一处全管线跟着变。
+- **做法**：`loudness.normalize`：峰值太高的句子（峰值比响度高 14 dB 以上）先轻压缩（比自身响度高 2 dB 以上的部分按 4:1 压），再统一增益到目标，最后前瞻限幅（3 ms 前瞻，80 ms 释放），不够再微调增益。不改音高、不改时长。限幅压力：男声句子增益 +11～+16 dB，峰值处最多压 10～13 dB，约 25～35% 的采样被压 3 dB 以上——这就是"拉到原版响度"必须付的代价（原版也一样），试听页 `work/campaign/loudness_ab/index.html` 有处理前后对比，耳朵有意见就把目标降到 −16。
+- **固定步骤**：`campaign_lines.py pick` 把选中的录音复制成交付文件后立刻 `loudness.normalize_file`，以后新配的句子自动统一；对已交付的文件跑 `python -X utf8 tools/loudness.py fix --lang zh|en [--level A4]`（幂等，已经在目标 ±0.5 LU 内的不动）。`takes/` 里的原始录音不动，要重来随时重新 `pick`。2026-11-03 对 A4（zh 57 句、en 73 句）和冰幕工兵（zh、en 各 46 句）跑过，处理前的备份在 `work/campaign/_prefix_loudness/`。
+- 测试 `tests/test_loudness.py`。系统审计见 `tools/audit_campaign.py`（结构性问题）、`tools/audit_voices.py`（角色音色一致性）。
+

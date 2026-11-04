@@ -489,6 +489,7 @@ def pick(ids=None, sample=None, lang=SOURCE):
     import shutil
     import wave
     import voice_design as vd
+    import loudness
     sc = vd.Scorer(os.path.join(WORK, 'asr_cache.json'))   # needs pypinyin: the system python, not the model venvs
     _, sel, _ = lang_voices(lang)
     done = load_done()
@@ -507,6 +508,7 @@ def pick(ids=None, sample=None, lang=SOURCE):
         dst = os.path.join(delivered(lv, lang), f'CNV_{o["id"]}.wav')
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(best[1], dst)
+        loudness.normalize_file(dst)    # every delivered line is brought to the same loudness (docs/campaign_voice.md section 8)
         have[o['id']] = made(o, lang)
         print(f'{o["id"]} {os.path.basename(best[1])} cer={best[2]:.2f}', flush=True)
     sc.save()
