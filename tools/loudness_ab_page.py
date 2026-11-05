@@ -54,6 +54,8 @@ def main():
     for tag, f, l in refs:
         h.append(f'<tr><td>{html.escape(tag)}</td><td><audio controls src="{f}"></audio><br><span class="s">{l}</span></td></tr>')
     h.append('</table>')
+    if os.path.exists(os.path.join(OUT, 'i14.html')):      # tools/voice_i14.py page
+        h.append('<p><a href="i14.html">I14：英文播报和沃斯音色候选试听 →</a></p>')
     open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write('\n'.join(h))
     print('写出', os.path.join(OUT, 'index.html'))
 
