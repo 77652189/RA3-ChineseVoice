@@ -1131,7 +1131,7 @@ namespace CNVoiceInstaller
             { "movie",     new[] { "过场视频配音",     "过场动画、简报、视频通话" } },
             { "text",      new[] { "简体中文文字",     "界面、说明、字幕改为简体" } },
             { "fps",       new[] { "高帧率 120 帧",    "画面更流畅，已修好联机不同步" } },
-            { "dxvk",      new[] { "DXVK（可选）",     "显卡改走 Vulkan，部分电脑更流畅；安装时联网下载" } },
+            { "dxvk",      new[] { "DXVK（可选）",     "显卡改走 Vulkan，安装时联网下载" } },
         };
 
         const string Xaml = @"

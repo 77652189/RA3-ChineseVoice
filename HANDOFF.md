@@ -27,17 +27,31 @@
 **第 3 步 发行版兜底：做完（SAGE-smooth 提交 89d6d8a，分支 smooth-on-fix，没推）**
 - 找不到补丁点就在日志里写 `OFF ...` / `WARNING ...` 行：找不到 `sched`（节拍调度）→ 整个高帧率关掉、游戏留在 30 帧（`OFF high fps`）；找不到 `logicrate` → `WARNING`（联机/回放会不同步，单人不受影响，因为没法判断是真没有还是特征码对不上，不强关）；`clock` 找不到 → `OFF frameinterp`；`turrets`、平滑曳光弹、`newtick`（批量逻辑，#36 兜底）同理。可见效果类的（floattext、glow…）只出现在 `missing:` 清单里。
 - 测试用 ini 新选项 `hide=sched,logicrate,clock,newtick`：假装这些补丁点没找到。测试台冒烟（红警3 1.13 主菜单 25 秒）：hide=sched → 日志写"OFF high fps ... stays at 30 fps"；hide=logicrate,clock → WARNING + OFF frameinterp；hide=newtick → OFF batches，都没崩。
-- 还没做："界面上说明"（安装器的诊断页读日志里的 OFF/WARNING 行显示出来）——Installer.cs 诊断那段（`fixedDll` 附近）加几行即可。
+- "界面上说明"（安装器诊断页显示日志里的 OFF/WARNING 行）已在第 4 步一并做完。
 
 **新规则（总控 2026-11-05 转达）**：①开测试台游戏前先拿锁（`python -I ../RA3-CampaignLab/ra3voice/reslock.py acquire bench voice 20 高帧率测试`，用完 release），别长时间霸占——引擎线有探针在排队；run_bench.ps1 自己也会拿 bench.json，所以 fps_regress 每次单独启动游戏时才占锁，但三个设置连续跑约 55 分钟，**跑之前先问总控/看有没有人在排队**。②ADR 0021：两个仓库各有私有远端 `backup`（RA3-ChineseVoice-private、SAGE-smooth-private），**每次提交后 `git push backup --all`**，公开的 origin / fork 不推；别改可见性。③总控同意：代理用 d3dx9_35.dll；DXVK 只从 github.com/doitsujin/dxvk 官方 release 下、ReShade 只从 reshade.me 下，下载不用再问用户（用户原话"需要任何内容直接下载就行，不要停下来"），放进独立的空目录，只在测试台用；日志和安装器说明里要写清插件占的是哪个文件名（d3dx9_35.dll）。
 
 **完整回放（30/60/120，1x）还没跑完**：2026-11-05 启动过一次，因总控要测试台被我中途停了（ini/dll 已还原，bench.json 已删）。重跑：`pwsh -NoProfile -Command "python -I -X utf8 tools/fps_regress.py --dll <新 dll> --row 3"`（约 55 分钟；`--fps 120` 单设置约 17 分钟）。已有的证据：120 帧 3x 到结尾无弹窗（旧 1.9.5 dll，结尾画面 270 s）；负对照 `--ini hide=logicrate`（1.9.7-cnvoice dll，1x）255 秒提前结束（期望约 985 秒）。
 
-**第 4 步 dinput8 / DXVK：开头，卡在两件事上（已发消息问总控）**
-- **事实纠正**：红警3（1.13 和 Uprising 1.0/1.1）的 .game 不导入、也不加载 dinput8.dll（导入表只有 d3d9、d3dx9_35、DSOUND、XINPUT1_3 和几个系统 dll；测试台 shim 日志也写 `loaded: dinput8 00000000`）。dinput8.dll 是泰伯利亚之战/凯恩之怒的。Data 里的 xinput1_3.dll 是 Steam 原版文件，DSOUND.dll 是用户的 Tacitus。所以代理改成 **d3dx9_35.dll**（游戏导入它，真的在系统目录，Data 里没有同名文件）。已在 SAGE-smooth/dll 做好：`proxy.c` 加了 `PROXY_D3DX9` 开关（导出表由 `gen_exports.py` 从真 dll 生成 `d3dx9_35_exports.h`，334 个全部转发）、`build_msvc.bat`（用本机 MSVC BuildTools，不需要 gcc；三种代理 d3d9/dinput8/d3dx9 都能编）。**还没提交，也还没在测试台验证加载**（测试台有自己的 d3d9.dll 截屏 shim 和 d3d9_next.dll 链，验证时要把 d3d9_next.dll 临时改名，再放 d3dx9_35.dll，看 SAGEUnlocked.log 有没有新写）。
-- 等用户答复：(a) 同意用 d3dx9_35.dll 代替 dinput8；(b) 同意下载 DXVK（github.com/doitsujin/dxvk 官方 release 的 tar.gz）和 ReShade 安装包做测试台实测。没有下载，就没法做"插件+DXVK / 插件+ReShade / DXVK+ReShade"实测。
-- 安装器要改的地方（读过，没动）：`installer/gui/Installer.cs`（`FpsDlls`、`SetFps` 里"别的 d3d9.dll 就跳过"那段在换成 d3dx9_35 后不再需要，但旧版装过 d3d9.dll 的要迁移：看 CNVoice_fps.json 里记的哈希，是我们的就删；`RemoveFps`；新组件 kind="dxvk"：默认不勾，安装时从官方 release 下载，核 SHA256，只放 x32\d3d9.dll；Data 里已有别人的 d3d9.dll（ReShade 等）就跳过并说明；Installer.cs 里已有 Request()/Sha256() 可复用，不走镜像）、`installer/installer.ps1`（同样的 FpsDlls/Set-Fps）、`ra3cv.py`（`FPS_FILES`、manifest 里加 dxvk 组件、`third_party/sage-unlocked/` 里的 d3d9.dll 换成 d3dx9_35.dll，CnCFpsUnlocker.dll 换成 1.9.7-cnvoice 新版，`FPS_SOURCE` 换成新提交）、`installer/README.txt` 和 `docs/article/xiaoheihe.md` 里提到 d3d9.dll 的句子。
-- 帧数验证（"帧数也对"）用测试台 shim 日志的 `fps N` 行。
+**第 4 步 加载器改名 d3dx9_35.dll + DXVK 可选项：做完（2026-11-05，本仓库提交 6164da3，SAGE-smooth 提交 30ed11f / c2b3da2，都只推了私有 backup）**
+- **事实纠正**：红警3（1.13 和 Uprising 1.0/1.1）的 .game 不导入、也不加载 dinput8.dll（导入表只有 d3d9、d3dx9_35、DSOUND、XINPUT1_3 和几个系统 dll；测试台 shim 日志也写 `loaded: dinput8 00000000`）。dinput8.dll 是泰伯利亚之战/凯恩之怒的。Data 里的 xinput1_3.dll 是 Steam 原版文件，DSOUND.dll 是用户的 Tacitus。所以代理改成 **d3dx9_35.dll**（游戏导入它，真的在系统目录，Data 里没有同名文件），d3d9.dll 留给 DXVK / ReShade。总控已同意这个改法，也同意下载（DXVK 官方 release、ReShade 官网，只在测试台用）。
+- **SAGE-smooth（分支 smooth-on-fix）**：`dll/proxy.c` 有 `PROXY_D3DX9` 开关（导出表由 `gen_exports.py` 从真 dll 生成 `d3dx9_35_exports.h`，334 个全转发），`dll/build_msvc.bat [d3d9|dinput8|d3dx9]` 用本机 MSVC BuildTools 编（`dll/*.dll` 是编出来的，没进 git）。c2b3da2：代理编译时带文件名，设环境变量 `SAGEUNLOCKED_PROXY`，插件日志第一行写 `drop-in DLL d3dx9_35.dll`（d3d9 / dinput8 同理）。
+- **安装器（GUI Installer.cs 和备用 installer.ps1 同步改，ps1 在 PowerShell 5.1 + BOM 副本下真跑过）**：
+  - 插件加载器改放 `Data\d3dx9_35.dll`；旧版装在 d3d9.dll 的，`CNVoice_fps.json` 里有哈希，重装/卸载时认出来删掉（只认有记录且哈希一致的，不会误删后来装的 DXVK/ReShade）；玩家自己装的原版插件（无记录但 d3d9.dll 里写着 CnCFpsUnlocker.dll）重装时也换掉它的 d3d9.dll 加载器，免得两个加载器把补丁打两遍；Data 里已有别人的 d3dx9_35.dll 才跳过。
+  - 新组件 `dxvk`（kind="dxvk"，默认不勾）：清单（ra3cv.py 的 `DXVK_*` 常量）写死官方地址 `github.com/doitsujin/dxvk/releases/download/v3.1.1/dxvk-3.1.1.tar.gz`（18041512 字节，SHA256 `40565b4a…608`，GitHub API 的 digest 一致，我自己下载核对过）和里面 `x32/d3d9.dll`（7856142 字节，SHA256 `265888c3…497fa`，PE 头是 i386）。安装时只认这个官方地址（不走镜像）、下载后核压缩包和 dll 两层哈希，缓存在 `files\updates\dxvk-3.1.1\`（想离线装把压缩包放进去），.NET 自带 GZipStream 手解 tar 只取出这一个文件（ps1 用 System32\tar.exe，写全路径，因为 Git 的 tar 会把 `C:` 当主机名）。只放 `Data\d3d9.dll`，记 `CNVoice_dxvk.json`（哈希、版本），卸载只删没被换过的。
+  - 跳过并提示（不影响别的组件，也不会让整个安装回滚）的情况：Data 里已有别的 d3d9.dll；`SysWOW64\vulkan-1.dll` 不在（32 位 Vulkan 运行库）；下载或校验失败。
+  - 故障诊断：d3d9.dll 是我们装的 DXVK / 玩家自己的 DXVK / 别的（ReShade）分别说明，**不再把“别的 d3d9.dll”当冲突警告**；旧位置加载器给黄色提示；读 `Data\SAGEUnlocked.log` 里的 `OFF …` / `WARNING …` 行显示出来（第 3 步兜底的那个"界面上说明"，做完了）；没日志时提示启动一次后看第一行。
+  - 假游戏目录验证（`CNVoiceSetup_test.exe --dirs <目录> --components fps,dxvk|none` 和 `--diagnose`，用 scratchpad 里造的假包）：真下载 DXVK 成功并核对哈希；二次安装走缓存（0.35 s）；卸载干净；旧 d3d9 加载器迁移；ReShade 型 d3d9.dll 存在时跳过且卸载不删它；无记录的旧插件被换掉；诊断各条文字正确。界面截图里 DXVK 卡片正常（副标题缩短过一次，防止被省略号截断）。
+  - `ra3cv.py`：`FPS_FILES` 换成 d3dx9_35.dll，manifest 加 dxvk 组件，来源说明.txt 写了加载器改名和看日志的方法；`third_party/sage-unlocked/` 里换成新的 d3dx9_35.dll 和 1.9.7-cnvoice 的 CnCFpsUnlocker.dll（旧文件留在 `old/`；该目录不在 git 里）。`installer/README.txt`、`docs/article/xiaoheihe.md` 里提 d3d9.dll 的句子已改。**`FPS_SOURCE` 现在是 `…/commit/c2b3da2`，只在私有 backup 上，公开的 fork 没有——发版前要用户授权把 smooth-on-fix 推到 fork，再换成完整哈希**（GPL 要求源码可取得）。tests/test_pipeline.py 22 项通过；**没有重新打发行包**（`ra3cv.py` 的打包没跑，不发布）。
+- **测试台实测（2026-11-05，锁按规矩拿放；`run_bench.ps1` 默认静音、窗口停屏幕外，全程没出声；脚本 scratchpad 的 `bench_dxvk.ps1`，已丢，思路：整套文件备份 → 每轮换文件 → 还原 → 逐文件哈希核对，"与快照不同的文件 0 个"）**：
+  - 基线（测试台原样：shim → d3d9_next.dll 旧加载器 → 1.9.5 插件）：45 秒主菜单 119～120 fps。
+  - **d3dx9_35.dll 加载器（拿掉 d3d9_next.dll）**：日志 `1.9.7-cnvoice, drop-in DLL d3dx9_35.dll, fps=120`，logicrate / clock / floattext 等都在 found 里，粒子着色器 `hooked`、60 秒后 `vertex shaders 658, edited 42`，fps 119～120。**能被游戏加载，补丁正常。**
+  - **插件 + DXVK 3.1.1**（DXVK 的 d3d9.dll 放在 shim 后面当 d3d9_next.dll）：DXVK 日志写 `DXVK: v3.1.1`、设备 RTX 5060 Ti、Vulkan 交换链 1280×720 IMMEDIATE；fps 119～120；菜单截图和不带 DXVK 的那轮几乎一致（逐像素平均差 1.2/255，菜单本身有动画）；粒子着色器同样 658 / 42（日志末尾多一句 `no code hook`：官方 d3d9 的设备函数表要打代码钩子，DXVK 的走函数表槽位那条路，不是问题）。
+  - **插件 + ReShade 6.8.0**（从 reshade.me 的安装包里取 ReShade32.dll，当 d3d9_next.dll）：ReShade 日志初始化成功，fps 119～120，没崩。
+  - **真实摆法（没有 shim）**：Data\d3d9.dll = DXVK（或 ReShade），d3dx9_35.dll 是插件，各跑 45 秒都活着、插件日志正常、DXVK 日志建好 Vulkan 交换链；没有 shim 所以没截图、没 fps 行，只能说"能起来不崩"。
+  - **没测**：DXVK + ReShade 同时（ReShade 对 DXVK 得走它的 Vulkan 层，那要写注册表，属于改系统设置，没做）；真人玩一局的观感和 DXVK 的好坏（用户自己试，安装器文案已经写成"可选、不合适就取消勾选"）；Linux/Proton（本来就带 DXVK，勾 DXVK 没意义，安装器只在 Windows）。
+  - 下载的原始文件：`work/dxvk_dl/`（tar.gz、解出的 x32/x64 dll）、`work/reshade_dl/`（安装包 exe 和解出的 ReShade32.dll），在 work 下被 git 忽略，不用时可删。
+- **剩下**：①完整回放 30/60/120（见上，约 55 分钟，**开跑前要给总控发一句**）；②发版前：fork 授权 + 换 `FPS_SOURCE` + 重新打发行包（按原来的发版流程；installer 要重编，`tools/build_installer.py`）；③#34 仍然没修（要"人是玩家位"的遭遇战才能复现，见上）。
 
 ## 当前切片：通讯画面试验（说话头像 + 全屏过场，2026-11-01 总控交的；下载许可是用户亲口给的，H3 那项除外）
 - **口音驱动两个模型都跑通了（2026-11-02）**，试听页 `work/cutscene_probe/index.html`（视频在 `video/`，数字在 `results.json`，脚本 `tools/cutscene_probe.py`、`tools/cutscene_probe_page.py`）。沃斯定妆照 + 她 A4 的 2 句中文 2 句英文，输出 288×288 / 24 fps，RTX 5060 Ti 16 GB：
