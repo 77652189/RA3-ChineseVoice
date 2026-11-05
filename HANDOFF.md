@@ -2,6 +2,22 @@
 
 状态与路线以 `docs/phase2_scope.md` 为准。
 
+## 当前切片：高帧率插件维护 + DXVK 可选项（2026-11-05 总控交，用户定方案 A："可以，按A做"；"DXVK倒是可以作为可选的add-on"）
+
+材料：总控摸底 RA3-CampaignLab/work/re/fps-unlock-survey.md；源码 ../SAGE-smooth 分支 smooth-on-fix；联机测试方法和脚本 ../SAGE-Unlocked/desync/（bisect.ps1 跑回放找"数据不同步"弹窗、replay_crc.py 比逻辑校验码、UPSTREAM.md 说明；该目录在 .git/info/exclude 里，不进 git）。规则：本仓库只提交不推送；SAGE-smooth 推不推 fork 要有用户授权记录（本节写作时没找到对 1.9.7-cnvoice 这批新提交的授权，**没推**）；不发新版、不上传网盘；录音播放不能让用户听到；不改 CampaignLab 的 plan/ADR/HANDOFF。
+
+**第 1 步（合上游 1.9.6/1.9.7 剩下的）做到哪了**
+- smooth-on-fix 已按上游顺序挑进：曳光弹 3127ba3→f975462、阴影贴图可选项 075625e→d0b8800（顺带把注释精简，合并时保留我们的 logicrate 函数和 cnvoice 版本号）、#31 73c5c5d→ba84eee、tw/kw 阴影 + 拉近 zoomin= c990fe8→6ee422a、readme 8355312→901bdb9；最后 ad3a284 把版本改成 `1.9.7-cnvoice`（Unlocker.cs 和 setup.iss 同步）。不挑上游的 1.9.6/1.9.7 版本号提交。**顺序不能乱**：73c5c5d 依赖 075625e。
+- 编译通过（`csc` 要用 PowerShell 调，Git Bash 会把 /nologo 当路径）：dll 在 scratchpad `b1\CnCFpsUnlocker.dll`（会话临时目录，可能已没了，重编即可）。
+- **测试台验证没做**：2026-11-05 内容线另一个会话占着测试台锁（shared/locks/bench.json，开放式锁，进程活着），子 Agent 按规矩没碰。待做：锁释放后，用现有 dll 和新 dll 各跑 run_bench 45 秒，对比 SAGEUnlocked.log 的 `found/missing/sites`（RA3 不该有新增补丁点），再各加 `shadowmap=4096`、`zoomin=0.5` 看日志和有没有崩溃；备份还原照 bisect.ps1 的 try/finally 写法。
+- **验不了的（没有对应游戏，只能说明）**：曳光弹、tw/kw 阴影、#31 选中高亮都只对泰伯利亚之战 / 凯恩之怒生效，本机测试台只有红警3，合进来的是上游已验证的原样提交，我们这边只做了编译和红警3 不退化检查。
+- **#34（红警3 联机/战役聊天消息一发就消失，上游 issue 说"1.9.6 起"）上游没有修复，任何分支里都没有。**怀疑是 1.9.6 的某项特效计时修复（浮字 floattext、drawable 淡出 drawfade、特效延迟 fxdelays、特效时钟）把聊天条的淡出提前了，我们的 cnvoice 版本已经带着这些，所以很可能已经影响红警3。查法：测试台开一局遭遇战，Actions 里 key:13 开聊天、字母键（key:vk，shim 会让键保持 300 ms）、再 key:13 发送，截图看消息是否停留；再用 `skip=floattext` / `drawfade` / `fxdelays` / `clock` 逐项关掉对比，找到后只给那一处加"换算回 30Hz/真实时间"。找不出就写明验不了，并把怀疑写进 issue 报告。
+
+**第 2～4 步（还没开始）**
+2. 联机一致性回归：把 desync/bisect.ps1 + replay_crc.py + find_popup.py 做成一条命令（建议放本仓库 tools/ 下，如 tools/fps_regress.py），用 fix120.RA3Replay（120 帧录的 16 分钟）分别在 30/60/120 帧设置下回放到结尾，报告有没有"数据不同步"弹窗；注意 bisect.ps1 写死了测试台路径和回放列表行号（-Row），录像要放进 Documents\Red Alert 3\Replays。**先看一遍 -Seconds 260 能不能跑到录像结尾**，不够就加大。必须用 `pwsh`，并经过测试台锁。
+3. 发行版兜底：哪个补丁点找不到就关掉依赖它的功能，日志写清楚是哪个，不再静默跳过。起点：Unlocker.cs 里日志的 `found:/missing:` 清单（有 `have` 数组）和 `skip=` 机制，#36 的 newtick 兜底（批量逻辑）是现成样板。
+4. 把代理外壳编成 dinput8.dll（dll/proxy.c 有 `PROXY_DINPUT8`，dll/build.bat 已有两条编译命令，需要 32 位 MinGW gcc），d3d9.dll 空出来给 DXVK；安装器（ra3cv.py / build_installer.py 的高帧率选项）加"DXVK（可选，默认不勾）"，只从官方 GitHub release 下载（下载文件要先问用户：说明文件名、来源、大小），照顾已有 ReShade（它也占 d3d9.dll / dxgi.dll，要识别并让路）。实测：插件、DXVK、ReShade 两两组合都能启动、帧数正确。
+
 ## 当前切片：通讯画面试验（说话头像 + 全屏过场，2026-11-01 总控交的；下载许可是用户亲口给的，H3 那项除外）
 - **口音驱动两个模型都跑通了（2026-11-02）**，试听页 `work/cutscene_probe/index.html`（视频在 `video/`，数字在 `results.json`，脚本 `tools/cutscene_probe.py`、`tools/cutscene_probe_page.py`）。沃斯定妆照 + 她 A4 的 2 句中文 2 句英文，输出 288×288 / 24 fps，RTX 5060 Ti 16 GB：
   - **InfiniteTalk**（Wan2.1 14B Q4_K_M + InfiniteTalk Q4_K_M + lightx2v 6 步，480×480 生成，块交换 20）：每段 7.3～8.8 分钟（首段含冷加载 437 s），显存峰值 11.9～12.4 GB（整卡，含桌面约 2.3 GB）。头动和表情更丰富，偶有半闭眼帧；成片比音频多约 0.6 s。
