@@ -31,7 +31,7 @@
 
 **新规则（总控 2026-11-05 转达）**：①开测试台游戏前先拿锁（`python -I ../RA3-CampaignLab/ra3voice/reslock.py acquire bench voice 20 高帧率测试`，用完 release），别长时间霸占——引擎线有探针在排队；run_bench.ps1 自己也会拿 bench.json，所以 fps_regress 每次单独启动游戏时才占锁，但三个设置连续跑约 55 分钟，**跑之前先问总控/看有没有人在排队**。②ADR 0021：两个仓库各有私有远端 `backup`（RA3-ChineseVoice-private、SAGE-smooth-private），**每次提交后 `git push backup --all`**，公开的 origin / fork 不推；别改可见性。③总控同意：代理用 d3dx9_35.dll；DXVK 只从 github.com/doitsujin/dxvk 官方 release 下、ReShade 只从 reshade.me 下，下载不用再问用户（用户原话"需要任何内容直接下载就行，不要停下来"），放进独立的空目录，只在测试台用；日志和安装器说明里要写清插件占的是哪个文件名（d3dx9_35.dll）。
 
-**完整回放（30/60/120，1x）还没跑完**：2026-11-05 启动过一次，因总控要测试台被我中途停了（ini/dll 已还原，bench.json 已删）。重跑：`pwsh -NoProfile -Command "python -I -X utf8 tools/fps_regress.py --dll <新 dll> --row 3"`（约 55 分钟；`--fps 120` 单设置约 17 分钟）。已有的证据：120 帧 3x 到结尾无弹窗（旧 1.9.5 dll，结尾画面 270 s）；负对照 `--ini hide=logicrate`（1.9.7-cnvoice dll，1x）255 秒提前结束（期望约 985 秒）。
+**完整回放（30/60/120，1x）做完，通过（2026-11-05 14:07～15:06，1.9.7-cnvoice dll，`--row 3`）**：三个设置各 1110 秒，全都没有“数据不同步”弹窗、都在 1000 秒看到结尾统计画面（期望 985±45）。日志里 `drop-in DLL ?` 是因为测试台链里是旧加载器（没设 SAGEUNLOCKED_PROXY），不是问题。锁已释放，ini/dll 已还原。此前中断过的那次和负对照的记录见下。
 
 **第 4 步 加载器改名 d3dx9_35.dll + DXVK 可选项：做完（2026-11-05，本仓库提交 6164da3，SAGE-smooth 提交 30ed11f / c2b3da2，都只推了私有 backup）**
 - **事实纠正**：红警3（1.13 和 Uprising 1.0/1.1）的 .game 不导入、也不加载 dinput8.dll（导入表只有 d3d9、d3dx9_35、DSOUND、XINPUT1_3 和几个系统 dll；测试台 shim 日志也写 `loaded: dinput8 00000000`）。dinput8.dll 是泰伯利亚之战/凯恩之怒的。Data 里的 xinput1_3.dll 是 Steam 原版文件，DSOUND.dll 是用户的 Tacitus。所以代理改成 **d3dx9_35.dll**（游戏导入它，真的在系统目录，Data 里没有同名文件），d3d9.dll 留给 DXVK / ReShade。总控已同意这个改法，也同意下载（DXVK 官方 release、ReShade 官网，只在测试台用）。
@@ -51,7 +51,7 @@
   - **真实摆法（没有 shim）**：Data\d3d9.dll = DXVK（或 ReShade），d3dx9_35.dll 是插件，各跑 45 秒都活着、插件日志正常、DXVK 日志建好 Vulkan 交换链；没有 shim 所以没截图、没 fps 行，只能说"能起来不崩"。
   - **没测**：DXVK + ReShade 同时（ReShade 对 DXVK 得走它的 Vulkan 层，那要写注册表，属于改系统设置，没做）；真人玩一局的观感和 DXVK 的好坏（用户自己试，安装器文案已经写成"可选、不合适就取消勾选"）；Linux/Proton（本来就带 DXVK，勾 DXVK 没意义，安装器只在 Windows）。
   - 下载的原始文件：`work/dxvk_dl/`（tar.gz、解出的 x32/x64 dll）、`work/reshade_dl/`（安装包 exe 和解出的 ReShade32.dll），在 work 下被 git 忽略，不用时可删。
-- **剩下**：①完整回放 30/60/120（见上，约 55 分钟，**开跑前要给总控发一句**）；②发版前：fork 授权 + 换 `FPS_SOURCE` + 重新打发行包（按原来的发版流程；installer 要重编，`tools/build_installer.py`）；③#34 仍然没修（要"人是玩家位"的遭遇战才能复现，见上）。
+- **剩下**：①（完整回放已通过）；②发版前：fork 授权 + 换 `FPS_SOURCE` + 重新打发行包（按原来的发版流程；installer 要重编，`tools/build_installer.py`）；③#34 仍然没修（要"人是玩家位"的遭遇战才能复现，见上）。
 
 ## 当前切片：通讯画面试验（说话头像 + 全屏过场，2026-11-01 总控交的；下载许可是用户亲口给的，H3 那项除外）
 - **口音驱动两个模型都跑通了（2026-11-02）**，试听页 `work/cutscene_probe/index.html`（视频在 `video/`，数字在 `results.json`，脚本 `tools/cutscene_probe.py`、`tools/cutscene_probe_page.py`）。沃斯定妆照 + 她 A4 的 2 句中文 2 句英文，输出 288×288 / 24 fps，RTX 5060 Ti 16 GB：
