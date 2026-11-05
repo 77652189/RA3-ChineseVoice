@@ -9,7 +9,7 @@
 **第 1 步（合上游 1.9.6/1.9.7 剩下的）做到哪了**
 - smooth-on-fix 已按上游顺序挑进：曳光弹 3127ba3→f975462、阴影贴图可选项 075625e→d0b8800（顺带把注释精简，合并时保留我们的 logicrate 函数和 cnvoice 版本号）、#31 73c5c5d→ba84eee、tw/kw 阴影 + 拉近 zoomin= c990fe8→6ee422a、readme 8355312→901bdb9；最后 ad3a284 把版本改成 `1.9.7-cnvoice`（Unlocker.cs 和 setup.iss 同步）。不挑上游的 1.9.6/1.9.7 版本号提交。**顺序不能乱**：73c5c5d 依赖 075625e。
 - 编译通过（`csc` 要用 PowerShell 调，Git Bash 会把 /nologo 当路径）：dll 在 scratchpad `b1\CnCFpsUnlocker.dll`（会话临时目录，可能已没了，重编即可）。
-- **测试台验证没做**：2026-11-05 内容线另一个会话占着测试台锁（shared/locks/bench.json，开放式锁，进程活着），子 Agent 按规矩没碰。待做：锁释放后，用现有 dll 和新 dll 各跑 run_bench 45 秒，对比 SAGEUnlocked.log 的 `found/missing/sites`（RA3 不该有新增补丁点），再各加 `shadowmap=4096`、`zoomin=0.5` 看日志和有没有崩溃；备份还原照 bisect.ps1 的 try/finally 写法。
+- **测试台冒烟已做（2026-11-05，起义时刻/红警3 1.13 主菜单启动 45 秒，新 dll 四种设置都没崩）**：新 dll（1.9.7-cnvoice）日志 `found` 里 logicrate 三处（0x73F2AD 0x765540 0x79B68F）、floattext、tint、glow、pfxcull、clock、radarfade、fxdelays、shadowmap 都在；tracers、envgate、drawfade 是 tw/kw 的，红警3 本来就没有（missing 里）。`shadowmap=4096` 日志写 `shadowmap 0x91401C 0x913DC5 = 4096`，不设时是 (off)；`zoomin=0.5` 头行写出 zoomin=0.5，但日志不单独列拉近补丁点，补没补上要进游戏拉镜头才看得出，**没验**。对比用的"old"是测试台上原版 1.9.5（sha1 16571E52），不是 cnvoice2。测试台被内容线轮流占着，等锁用 scratchpad 里 waitrun.ps1 的办法（后台循环等 bench.json 消失再跑；脚本 smoke.ps1 带备份还原）。
 - **验不了的（没有对应游戏，只能说明）**：曳光弹、tw/kw 阴影、#31 选中高亮都只对泰伯利亚之战 / 凯恩之怒生效，本机测试台只有红警3，合进来的是上游已验证的原样提交，我们这边只做了编译和红警3 不退化检查。
 - **#34（红警3 联机/战役聊天消息一发就消失，上游 issue 说"1.9.6 起"）上游没有修复，任何分支里都没有。**怀疑是 1.9.6 的某项特效计时修复（浮字 floattext、drawable 淡出 drawfade、特效延迟 fxdelays、特效时钟）把聊天条的淡出提前了，我们的 cnvoice 版本已经带着这些，所以很可能已经影响红警3。查法：测试台开一局遭遇战，Actions 里 key:13 开聊天、字母键（key:vk，shim 会让键保持 300 ms）、再 key:13 发送，截图看消息是否停留；再用 `skip=floattext` / `drawfade` / `fxdelays` / `clock` 逐项关掉对比，找到后只给那一处加"换算回 30Hz/真实时间"。找不出就写明验不了，并把怀疑写进 issue 报告。
 
