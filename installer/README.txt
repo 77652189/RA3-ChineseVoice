@@ -23,10 +23,19 @@
                 把游戏锁死的 30 帧解锁到 120 帧。不会超过显示器刷新率（60 Hz 屏就是 60 帧），
                 电脑带不动时只是没那么流畅，游戏速度不会变快变慢。想改帧率：用记事本打开游戏目录
                 Data\SAGEUnlocked.ini，把 fps= 改成 15 的倍数（144 Hz 屏填 135），重装时会保留你的设置。
-                Data 里已有别的 d3d9.dll（ReShade、DXVK 等）时会自动跳过，不会覆盖。
+                插件的加载器放在 Data\d3dx9_35.dll（红警3 本来就会加载这个名字，Data 里没有同名文件），
+                不占 d3d9.dll，所以和 ReShade、DXVK 不冲突。启动一次游戏后，Data\SAGEUnlocked.log 第一行
+                会写“drop-in DLL d3dx9_35.dll”，说明插件生效；有功能没打上会写 OFF / WARNING 行。
+                以前版本装在 d3d9.dll 的加载器，重新安装时会自动换成 d3dx9_35.dll。
                 附带的插件修好了原版的联机不同步（原版会让游戏逻辑跟着帧率设置变），
-                并带上了作者测试版里的特效计时、发光闪烁和单位动作平滑修复。
+                并带上了作者 1.9.6 / 1.9.7 里的特效计时、发光闪烁和单位动作平滑修复。
                 以前装过旧版的，重新安装时勾上它就会换成新版。
+  DXVK（默认不勾选，可选）：把游戏的 DirectX 9 画面改走 Vulkan，部分电脑（尤其是新显卡 / 笔记本）更流畅、
+                卡顿更少；也可能有电脑反而更差，不合适就取消勾选再点“安装 / 更新”。不随安装包带，勾选后安装时
+                联网从官方 github.com/doitsujin/dxvk 下载 v3.1.1（约 17 MB，会核对校验值），只把其中
+                32 位的 d3d9.dll 放进 Data\。需要显卡驱动支持 Vulkan；下载失败或驱动不支持时会跳过并提示，
+                不影响其它组件。Data 里已经有别的 d3d9.dll（你自己装的 DXVK、ReShade）时同样跳过、不覆盖。
+                下载不了的话，可以自己把 dxvk-3.1.1.tar.gz 放进 files\updates\dxvk-3.1.1\ 再安装。
 
 
 安装
@@ -105,7 +114,8 @@
    简体中文文字：把 CNVoice_text.big 也复制到 Data，在加载语言包的配置（原版 *_1.11.SkuDef，
    起义时刻 *_1.0 和 *_1.1）第一行 add-big 的上方加 add-big Data\CNVoice_text.big；
    英文版再在它下面加一行 add-big Data\ChineseT.big。
-高帧率：把 files\fps 里的 d3d9.dll、CnCFpsUnlocker.dll、SAGEUnlocked.ini 复制到游戏的 Data 文件夹，删掉这三个文件就是卸载。
+高帧率：把 files\fps 里的 d3dx9_35.dll、CnCFpsUnlocker.dll、SAGEUnlocked.ini 复制到游戏的 Data 文件夹，删掉这三个文件就是卸载。
+DXVK：自己从 github.com/doitsujin/dxvk/releases 下载压缩包，把里面 x32 文件夹的 d3d9.dll 放进游戏的 Data 文件夹；删掉它就是卸载。
 手动卸载：删除 Data\CNVoice*.big，再把第 2 步的备份还原回去。
 
 

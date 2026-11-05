@@ -18,9 +18,15 @@ foreach ($c in $Pkg.components) { $CompName[$c.id] = $c.name; $CompLetter[$c.id]
 $TextComp = @($Pkg.components | Where-Object { $_.kind -eq 'text' } | ForEach-Object { $_.id })
 # 'fps' 组件 = 帧率解锁插件 SAGE-Unlocked（GPL-3.0）：三个文件放进 Data\，和本 MOD 的包无关
 $FpsComp = @($Pkg.components | Where-Object { $_.kind -eq 'fps' } | ForEach-Object { $_.id })
-$VoiceComp = @($AllComp | Where-Object { $TextComp -notcontains $_ -and $FpsComp -notcontains $_ })
+# 'dxvk' 组件 = 可选的 DXVK（zlib 许可）：不随包带，安装时从官方 release 下载，只取 x32\d3d9.dll 放进 Data\d3d9.dll
+$DxvkComp = @($Pkg.components | Where-Object { $_.kind -eq 'dxvk' })
+$VoiceComp = @($AllComp | Where-Object { $TextComp -notcontains $_ -and $FpsComp -notcontains $_ -and @($DxvkComp | ForEach-Object { $_.id }) -notcontains $_ })
 $FpsMark = 'CNVoice_fps.json'     # 记下本 MOD 装进去的插件文件和哈希：卸载时只删自己装的
-$FpsDlls = @('d3d9.dll', 'CnCFpsUnlocker.dll')
+# 加载器叫 d3dx9_35.dll（红警3 本来就会加载它，Data 里没有同名文件），d3d9.dll 留给 DXVK、ReShade 等画面工具；
+# 旧版本 MOD 把加载器放在 d3d9.dll，清单里记着哈希，换版本时认出来并清掉
+$FpsProxy = 'd3dx9_35.dll'; $LegacyFpsProxy = 'd3d9.dll'; $FpsPlugin = 'CnCFpsUnlocker.dll'
+$FpsDlls = @($FpsProxy, $FpsPlugin)
+$DxvkMark = 'CNVoice_dxvk.json'
 $FpsIni = 'SAGEUnlocked.ini'
 $DefaultFps = 120                 # 插件不会超过显示器刷新率，掉帧时游戏速度也不变
 $CoreBig = $Pkg.core
@@ -110,6 +116,7 @@ function Test-Writable([string]$dir) {
 function Get-Installed($g) {
     return @($AllComp | Where-Object {
         if ($FpsComp -contains $_) { Test-Path -LiteralPath (Join-Path $g.Dir "Data\$FpsMark") }
+        elseif (@($DxvkComp | ForEach-Object { $_.id }) -contains $_) { Test-Path -LiteralPath (Join-Path $g.Dir "Data\$DxvkMark") }
         else { Test-Path -LiteralPath (Join-Path $g.Dir ("Data\" + (Comp-Big $_))) }
     })
 }
@@ -127,13 +134,24 @@ function Get-FpsSetting($g) {
     return $null
 }
 
+function Test-SageProxy([string]$p) {
+    # 旧版（原版插件和本 MOD 的早期版本）的加载器放在 d3d9.dll：很小，里面写着要加载 CnCFpsUnlocker.dll
+    if (-not (Test-Path -LiteralPath $p) -or (Get-Item -LiteralPath $p).Length -gt 65536) { return $false }
+    $b = [IO.File]::ReadAllBytes($p)
+    $latin = $Latin1.GetString($b)
+    $wide = [Text.Encoding]::Unicode.GetString($b)
+    return $latin.Contains($FpsPlugin) -or $wide.Contains($FpsPlugin)
+}
+
 function Set-Fps($g, [int]$fps) {
     $data = Join-Path $g.Dir 'Data'
-    if ((Test-Path -LiteralPath (Join-Path $data 'd3d9.dll')) -and -not (Test-Path -LiteralPath (Join-Path $data 'CnCFpsUnlocker.dll'))) {
-        # 别的 d3d9.dll（ReShade、DXVK……）：两者不能同时用，不覆盖玩家的东西
-        Say '  帧率解锁没有安装：Data 里已经有别的 d3d9.dll（可能是 ReShade、DXVK 等画面工具），为避免冲突跳过了。' 'Yellow'
+    if (Test-Path -LiteralPath (Join-Path $data $FpsProxy)) {
+        Say "  帧率解锁没有安装：Data 里已经有一个 $FpsProxy（不是本 MOD 放的），为避免冲突跳过了。" 'Yellow'
         return
     }
+    # 玩家自己装的原版插件：加载器还在 d3d9.dll，和新加载器同时存在会让补丁打两遍，所以换掉它（别的 d3d9.dll 不动）
+    $old = Join-Path $data $LegacyFpsProxy
+    if (Test-SageProxy $old) { Remove-Item -LiteralPath $old -Force; Say "  换掉旧版插件的加载器 $LegacyFpsProxy" }
     $src = Join-Path $Here 'fps'
     $mark = [ordered]@{}
     foreach ($n in $FpsDlls) {
@@ -143,26 +161,98 @@ function Set-Fps($g, [int]$fps) {
     Write-Raw (Join-Path $data $FpsIni) ([regex]::Replace((Read-Raw (Join-Path $src $FpsIni)), '(?m)^fps=\d+', "fps=$fps"))
     $mark[$FpsIni] = Get-Sha1 (Join-Path $data $FpsIni)
     [IO.File]::WriteAllText((Join-Path $data $FpsMark), ($mark | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false))
-    Say "  帧率解锁已安装（$fps 帧）"
+    Say "  帧率解锁已安装（$fps 帧，加载器是 Data\$FpsProxy）"
 }
 
 function Remove-Fps($g) {
-    # 只删本 MOD 装进去、之后没被换过的插件文件；玩家自己升级过插件就原样留着
+    # 只删本 MOD 装进去、之后没被换过的插件文件；玩家自己升级过插件就原样留着。
+    # 旧版本 MOD 装的 d3d9.dll 加载器也在清单里（有记录才认，所以不会误删后来装的 DXVK / ReShade）
     $data = Join-Path $g.Dir 'Data'
     $mk = Join-Path $data $FpsMark
     if (-not (Test-Path -LiteralPath $mk)) { return }
     $mark = [IO.File]::ReadAllText($mk, [Text.Encoding]::UTF8) | ConvertFrom-Json
+    $dlls = @($LegacyFpsProxy, $FpsProxy, $FpsPlugin | Where-Object { $null -ne $mark.$_ })
     $ours = $true
-    foreach ($n in $FpsDlls) {
+    foreach ($n in $dlls) {
         $q = Join-Path $data $n
         if ((Test-Path -LiteralPath $q) -and $mark.$n -ne (Get-Sha1 $q)) { $ours = $false }
     }
     if ($ours) {
-        foreach ($n in ($FpsDlls + $FpsIni)) {
+        foreach ($n in ($dlls + $FpsIni)) {
             $q = Join-Path $data $n
             if (Test-Path -LiteralPath $q) { Remove-Item -LiteralPath $q -Force }
         }
     }
+    Remove-Item -LiteralPath $mk -Force
+}
+
+function Get-Sha256([string]$p) { return (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() }
+
+function Get-Dxvk($c) {
+    # 官方 release 的 tar.gz 下载到 updates\dxvk-<版本>\，核对压缩包和里面那个 dll 的 SHA256，返回缓存好的 d3d9.dll。
+    # 只认 github.com/doitsujin/dxvk 官方地址；已经缓存且校验通过的直接用（想离线装，把压缩包放在那里即可）
+    if (-not ([string]$c.url).StartsWith('https://github.com/doitsujin/dxvk/releases/download/')) { throw '下载地址不是 DXVK 官方发布页' }
+    $dir = Join-Path $Here ('updates\dxvk-' + $c.version)
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $dll = Join-Path $dir 'd3d9.dll'
+    if ((Test-Path -LiteralPath $dll) -and (Get-Item -LiteralPath $dll).Length -eq $c.dll_size -and (Get-Sha256 $dll) -eq $c.dll_sha256) { return $dll }
+    $tar = Join-Path $dir ([IO.Path]::GetFileName($c.url))
+    if (-not ((Test-Path -LiteralPath $tar) -and (Get-Item -LiteralPath $tar).Length -eq $c.size -and (Get-Sha256 $tar) -eq $c.sha256)) {
+        Say ("  正在下载 DXVK " + $c.version + "（官方 GitHub release，约 " + [int]($c.size / 1MB) + " MB）……")
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $tmp = $tar + '.part'
+        $wc = New-Object Net.WebClient
+        $wc.Headers.Add('User-Agent', 'RA3-CNVoice-Installer/' + $Pkg.version)
+        try { $wc.DownloadFile($c.url, $tmp) } finally { $wc.Dispose() }
+        if ((Get-Item -LiteralPath $tmp).Length -ne $c.size -or (Get-Sha256 $tmp) -ne $c.sha256) { Remove-Item -LiteralPath $tmp -Force; throw '下载的文件校验没通过' }
+        Move-Item -LiteralPath $tmp -Destination $tar -Force
+    }
+    # Windows 10 1803+ 自带 tar.exe，只解出需要的那一个文件
+    $tx = Join-Path $dir 'x'
+    if (Test-Path -LiteralPath $tx) { Remove-Item -LiteralPath $tx -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $tx | Out-Null
+    # 写全路径：PATH 里排在前面的可能是别的 tar（比如 Git 自带的，它会把 C: 当成远程主机名）
+    & (Join-Path $env:SystemRoot 'System32\tar.exe') -xzf $tar -C $tx $c.member
+    if ($LASTEXITCODE -ne 0) { throw 'tar.exe 解压失败' }
+    $got = Join-Path $tx ($c.member -replace '/', '\')
+    if (-not (Test-Path -LiteralPath $got) -or (Get-Item -LiteralPath $got).Length -ne $c.dll_size -or (Get-Sha256 $got) -ne $c.dll_sha256) { throw '解出来的 d3d9.dll 校验没通过' }
+    Move-Item -LiteralPath $got -Destination $dll -Force
+    Remove-Item -LiteralPath $tx -Recurse -Force
+    return $dll
+}
+
+function Set-Dxvk($g, $c) {
+    # 装 DXVK：失败不影响别的组件，只提示一句
+    $data = Join-Path $g.Dir 'Data'
+    $dst = Join-Path $data 'd3d9.dll'
+    $why = $null
+    if (Test-Path -LiteralPath $dst) { $why = 'Data 里已经有别的 d3d9.dll（可能是你自己装的 DXVK 或 ReShade），没有覆盖。' }
+    elseif (-not (Test-Path -LiteralPath (Join-Path ([Environment]::GetFolderPath('SystemX86')) 'vulkan-1.dll'))) {
+        $why = '找不到 32 位 Vulkan 运行库（vulkan-1.dll），显卡驱动可能太旧或没装全，装了游戏也进不去。'
+    } else {
+        try {
+            $dll = Get-Dxvk $c
+            Copy-Item -LiteralPath $dll -Destination $dst -Force
+            $mark = [ordered]@{ 'd3d9.dll' = (Get-Sha1 $dst); version = $c.version }
+            [IO.File]::WriteAllText((Join-Path $data $DxvkMark), ($mark | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false))
+            Say ("  DXVK " + $c.version + " 已安装（Data\d3d9.dll）")
+            return $true
+        } catch {
+            $why = '下载或解压失败（' + $_.Exception.Message + '）。可以稍后重试，或自己从 github.com/doitsujin/dxvk/releases 下载 ' + [IO.Path]::GetFileName($c.url) + '，放进 ' + (Join-Path $Here ('updates\dxvk-' + $c.version)) + ' 后重试。'
+        }
+    }
+    Say ("  DXVK 没有安装：" + $why) 'Yellow'
+    return $false
+}
+
+function Remove-Dxvk($g) {
+    # 只删本 MOD 放进去、之后没被换过的 d3d9.dll
+    $data = Join-Path $g.Dir 'Data'
+    $mk = Join-Path $data $DxvkMark
+    if (-not (Test-Path -LiteralPath $mk)) { return }
+    $mark = [IO.File]::ReadAllText($mk, [Text.Encoding]::UTF8) | ConvertFrom-Json
+    $q = Join-Path $data 'd3d9.dll'
+    if ((Test-Path -LiteralPath $q) -and $mark.'d3d9.dll' -and (Get-Sha1 $q) -eq $mark.'d3d9.dll') { Remove-Item -LiteralPath $q -Force }
     Remove-Item -LiteralPath $mk -Force
 }
 
@@ -216,6 +306,7 @@ function Remove-Mod($g) {
         $n++
     }
     Remove-Fps $g
+    Remove-Dxvk $g
     $mk = Join-Path $g.Dir "Data\$MarkerFile"
     if (Test-Path -LiteralPath $mk) { Remove-Item -LiteralPath $mk -Force }
     # 本 MOD 的所有包都以 CNVoice 开头（含测试包和旧版本的 CNVoiceMod.big），外加最早期的 ChineseVoice.big
@@ -238,6 +329,7 @@ function Set-Components($g, [string[]]$want) {
     if ($voice.Count -and -not (Set-Voice $g $voice)) { [void](Remove-Mod $g); return $false }
     if ($text.Count -and -not (Set-Text $g $text)) { [void](Remove-Mod $g); return $false }
     if (@($want | Where-Object { $FpsComp -contains $_ }).Count) { Set-Fps $g $fps }
+    foreach ($c in $DxvkComp) { if ($want -contains $c.id -and -not (Set-Dxvk $g $c)) { $want = @($want | Where-Object { $_ -ne $c.id }) } }   # 没装上的不记进清单
     # 记下装的是哪个版本（安装器的“故障诊断”据此区分“旧版本”和“文件损坏”）
     $build = if ($Pkg.build) { $Pkg.build } else { $Pkg.version }
     $edition = if ($Pkg.edition) { $Pkg.edition } else { '完整版' }

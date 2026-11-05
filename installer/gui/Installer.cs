@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -21,6 +22,7 @@ namespace CNVoiceInstaller
     class Comp
     {
         public string Id, Name, Letter, Kind;
+        public Dictionary<string, object> Raw;   // 清单里这一项的全部字段（dxvk 的下载地址、校验值在这里）
         public CheckBox Box;
         public TextBlock State;
     }
@@ -55,8 +57,13 @@ namespace CNVoiceInstaller
 
         // 帧率解锁（SAGE-Unlocked，GPL-3.0）：三个文件放进 Data\，和本 MOD 的包无关
         public const string FpsMark = "CNVoice_fps.json";   // 记下本 MOD 装进去的文件和哈希：卸载时只删自己装的
-        static readonly string[] FpsDlls = { "d3d9.dll", "CnCFpsUnlocker.dll" };
+        // 加载器叫 d3dx9_35.dll（红警3 本来就会加载它，Data 里没有同名文件），d3d9.dll 留给 DXVK、ReShade 等画面工具；
+        // 旧版本 MOD 把加载器放在 d3d9.dll，清单里记着哈希，换版本时会认出来并清掉
+        const string FpsProxy = "d3dx9_35.dll", LegacyFpsProxy = "d3d9.dll", FpsPlugin = "CnCFpsUnlocker.dll";
+        static readonly string[] FpsDlls = { FpsProxy, FpsPlugin };
         const string FpsIni = "SAGEUnlocked.ini";
+        // DXVK（可选，zlib 许可）：不随包带，安装时从官方 release 下载，只取 x32\d3d9.dll，放进 Data\d3d9.dll
+        public const string DxvkMark = "CNVoice_dxvk.json";
         public const int DefaultFps = 120;                    // 插件不会超过显示器刷新率，掉帧时游戏速度也不变
 
         public Mod(string root)
@@ -78,7 +85,7 @@ namespace CNVoiceInstaller
             foreach (Dictionary<string, object> c in (object[])pkg["components"])
                 Comps.Add(new Comp {
                     Id = (string)c["id"], Name = (string)c["name"], Kind = (string)c["kind"],
-                    Letter = c.ContainsKey("letter") ? (string)c["letter"] : null });
+                    Letter = c.ContainsKey("letter") ? (string)c["letter"] : null, Raw = c });
         }
 
         public string BigOf(string id) { return CompBig.Replace("{}", id); }
@@ -161,10 +168,12 @@ namespace CNVoiceInstaller
         public List<string> Installed(Game g)
         {
             return Comps.Where(c => c.Kind == "fps" ? File.Exists(Path.Combine(g.Dir, "Data", FpsMark))
+                                      : c.Kind == "dxvk" ? File.Exists(Path.Combine(g.Dir, "Data", DxvkMark))
                                                     : File.Exists(Path.Combine(g.Dir, "Data", BigOf(c.Id)))).Select(c => c.Id).ToList();
         }
 
-        bool IsFps(string id) { return Comps.Any(c => c.Id == id && c.Kind == "fps"); }
+        bool IsFps(string id) { return Comps.Any(c => c.Id == id && (c.Kind == "fps" || c.Kind == "dxvk")); }   // 不是语音包的组件
+        public static bool IsAddon(Comp c) { return c.Kind == "fps" || c.Kind == "dxvk"; }
 
         /// 现在 ini 里设的帧率（玩家可能自己改过；重装时保留）。旧版插件的 ini 叫 RA3HighFps.ini
         public static int? FpsSetting(Game g)
@@ -179,15 +188,53 @@ namespace CNVoiceInstaller
             return null;
         }
 
+        /// 旧版（原版插件和本 MOD 的早期版本）的加载器放在 d3d9.dll 里：很小，里面写着要加载 CnCFpsUnlocker.dll
+        static bool IsSageProxy(string path)
+        {
+            try
+            {
+                if (!File.Exists(path) || new FileInfo(path).Length > 64 * 1024) return false;
+                var b = File.ReadAllBytes(path);
+                var s1 = Encoding.ASCII.GetBytes(FpsPlugin);
+                var s2 = Encoding.Unicode.GetBytes(FpsPlugin);
+                return IndexOf(b, s1) >= 0 || IndexOf(b, s2) >= 0;
+            }
+            catch { return false; }
+        }
+
+        static int IndexOf(byte[] hay, byte[] needle)
+        {
+            for (int i = 0; i + needle.Length <= hay.Length; i++)
+            {
+                int j = 0;
+                while (j < needle.Length && hay[i + j] == needle[j]) j++;
+                if (j == needle.Length) return i;
+            }
+            return -1;
+        }
+
+        /// Data 里有一个不是本 MOD 放的 d3d9.dll（DXVK、ReShade……）；旧版加载器不算，换版本时会处理
+        public static bool HasForeignD3d9(Game g)
+        {
+            var p = Path.Combine(g.Dir, "Data", "d3d9.dll");
+            return File.Exists(p) && !IsSageProxy(p) && !File.Exists(Path.Combine(g.Dir, "Data", DxvkMark));
+        }
+
         void SetFps(Game g, int fps)
         {
             var data = Path.Combine(g.Dir, "Data");
-            if (File.Exists(Path.Combine(data, "d3d9.dll")) && !File.Exists(Path.Combine(data, "CnCFpsUnlocker.dll")))
+            if (File.Exists(Path.Combine(data, FpsProxy)))
             {
-                // 别的 d3d9.dll（ReShade、DXVK……）：两者不能同时用，不覆盖玩家的东西
-                Notes.Add("帧率解锁没有安装：Data 里已经有别的 d3d9.dll（可能是 ReShade、DXVK 等画面工具），为避免冲突跳过了。");
-                Log("  跳过帧率解锁：已有别的 d3d9.dll");
+                Notes.Add("帧率解锁没有安装：Data 里已经有一个 " + FpsProxy + "（不是本 MOD 放的），为避免冲突跳过了。");
+                Log("  跳过帧率解锁：已有别的 " + FpsProxy);
                 return;
+            }
+            // 玩家自己装的原版插件：加载器还在 d3d9.dll，和新加载器同时存在会让补丁打两遍，所以换掉它（别的 d3d9.dll 不动）
+            var old = Path.Combine(data, LegacyFpsProxy);
+            if (IsSageProxy(old))
+            {
+                File.Delete(old);
+                Log("  换掉旧版插件的加载器 " + LegacyFpsProxy);
             }
             var src = Path.Combine(Root, "fps");
             var mark = new Dictionary<string, object>();
@@ -200,23 +247,179 @@ namespace CNVoiceInstaller
             Write(Path.Combine(data, FpsIni), ini);
             mark[FpsIni] = Sha1(Path.Combine(data, FpsIni));
             File.WriteAllText(Path.Combine(data, FpsMark), new JavaScriptSerializer().Serialize(mark), new UTF8Encoding(false));
-            Log("  帧率解锁已安装（" + fps + " 帧）");
+            Log("  帧率解锁已安装（" + fps + " 帧，加载器是 Data\\" + FpsProxy + "）");
         }
 
-        /// 只删本 MOD 装进去、之后没被换过的插件文件；玩家自己升级过插件就原样留着
+        /// 只删本 MOD 装进去、之后没被换过的插件文件；玩家自己升级过插件就原样留着。
+        /// 旧版本 MOD 装的 d3d9.dll 加载器也在清单里（有记录才认，所以不会误删后来装的 DXVK / ReShade）
         void RemoveFps(Game g)
         {
             var data = Path.Combine(g.Dir, "Data");
             var mk = Path.Combine(data, FpsMark);
             if (!File.Exists(mk)) return;
             var mark = (Dictionary<string, object>)new JavaScriptSerializer().DeserializeObject(File.ReadAllText(mk, Encoding.UTF8));
-            bool ours = FpsDlls.All(n => { var q = Path.Combine(data, n); return !File.Exists(q) || (mark.ContainsKey(n) && Sha1(q) == (string)mark[n]); });
+            var dlls = new[] { LegacyFpsProxy, FpsProxy, FpsPlugin }.Where(n => mark.ContainsKey(n)).ToList();
+            bool ours = dlls.All(n => { var q = Path.Combine(data, n); return !File.Exists(q) || Sha1(q) == (string)mark[n]; });
             if (ours)
-                foreach (var n in FpsDlls.Concat(new[] { FpsIni }))
+                foreach (var n in dlls.Concat(new[] { FpsIni }))
                 {
                     var q = Path.Combine(data, n);
                     if (File.Exists(q)) File.Delete(q);
                 }
+            File.Delete(mk);
+        }
+
+        // ------------------------------------------------------------ DXVK（可选）
+        static readonly byte[] Zero512 = new byte[512];
+
+        static int ReadFull(Stream s, byte[] buf, int n)
+        {
+            int got = 0, r;
+            while (got < n && (r = s.Read(buf, got, n - got)) > 0) got += r;
+            return got;
+        }
+
+        static string TarText(byte[] h, int off, int len)
+        {
+            int e = off;
+            while (e < off + len && h[e] != 0) e++;
+            return Encoding.UTF8.GetString(h, off, e - off);
+        }
+
+        /// 从 .tar.gz 里只取出一个文件（.NET 自带 gzip，tar 格式很简单：512 字节头 + 内容补齐到 512）
+        public static void ExtractTarGzMember(string archive, string member, string dest)
+        {
+            using (var fs = File.OpenRead(archive)) using (var gz = new GZipStream(fs, CompressionMode.Decompress))
+            {
+                var h = new byte[512];
+                string longName = null;
+                while (ReadFull(gz, h, 512) == 512)
+                {
+                    if (h.SequenceEqual(Zero512)) break;
+                    var name = TarText(h, 0, 100);
+                    var prefix = TarText(h, 345, 155);
+                    if (prefix.Length > 0 && TarText(h, 257, 5) == "ustar") name = prefix + "/" + name;
+                    long size = 0;
+                    var sz = TarText(h, 124, 12).Trim();
+                    if (sz.Length > 0) size = Convert.ToInt64(sz, 8);
+                    char type = h[156] == 0 ? '0' : (char)h[156];
+                    long padded = (size + 511) / 512 * 512;
+                    if (type == 'L' || type == 'x' || type == 'g')   // GNU 长文件名 / pax 扩展头：读出来，只认 path
+                    {
+                        var data = new byte[padded];
+                        ReadFull(gz, data, (int)padded);
+                        var text = Encoding.UTF8.GetString(data, 0, (int)size);
+                        if (type == 'L') longName = text.TrimEnd('\0');
+                        else
+                        {
+                            var m = Regex.Match(text, @"\d+ path=([^\n]*)\n");
+                            if (m.Success && type == 'x') longName = m.Groups[1].Value;
+                        }
+                        continue;
+                    }
+                    if (longName != null) { name = longName; longName = null; }
+                    if ((type == '0' || type == '7') && name.Replace('\\', '/') == member)
+                    {
+                        using (var o = File.Create(dest))
+                        {
+                            var buf = new byte[1 << 16];
+                            long left = size;
+                            while (left > 0)
+                            {
+                                int n = gz.Read(buf, 0, (int)Math.Min(buf.Length, left));
+                                if (n <= 0) throw new Exception("压缩包提前结束");
+                                o.Write(buf, 0, n);
+                                left -= n;
+                            }
+                        }
+                        return;
+                    }
+                    var skip = new byte[1 << 16];
+                    long rest = padded;
+                    while (rest > 0)
+                    {
+                        int n = gz.Read(skip, 0, (int)Math.Min(skip.Length, rest));
+                        if (n <= 0) throw new Exception("压缩包提前结束");
+                        rest -= n;
+                    }
+                }
+            }
+            throw new Exception("压缩包里没有 " + member);
+        }
+
+        static string Str(Dictionary<string, object> d, string k) { return Convert.ToString(d[k]); }
+
+        /// 官方 release 的 tar.gz 下载到 files\updates\dxvk-<版本>\，核对压缩包和里面那个 dll 的 SHA256，返回缓存好的 d3d9.dll。
+        /// 不走镜像：只认 github.com/doitsujin/dxvk 官方地址。已经缓存且校验通过的直接用（想离线装，把压缩包放在那里即可）
+        string EnsureDxvk(Comp c)
+        {
+            var d = c.Raw;
+            string ver = Str(d, "version"), url = Str(d, "url"), sha = Str(d, "sha256"), member = Str(d, "member"), dllSha = Str(d, "dll_sha256");
+            long size = Convert.ToInt64(d["size"]), dllSize = Convert.ToInt64(d["dll_size"]);
+            if (!url.StartsWith("https://github.com/doitsujin/dxvk/releases/download/", StringComparison.Ordinal))
+                throw new Exception("下载地址不是 DXVK 官方发布页");
+            var dir = Path.Combine(Cache, "dxvk-" + ver);
+            Directory.CreateDirectory(dir);
+            var dll = Path.Combine(dir, "d3d9.dll");
+            if (File.Exists(dll) && new FileInfo(dll).Length == dllSize && Sha256(dll) == dllSha) return dll;
+            var tar = Path.Combine(dir, Path.GetFileName(url));
+            if (!(File.Exists(tar) && new FileInfo(tar).Length == size && Sha256(tar) == sha))
+            {
+                Log("  正在下载 DXVK " + ver + "（官方 GitHub release，约 " + (size / 1048576) + " MB）……");
+                System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12;
+                var tmp = tar + ".part";
+                using (var resp = Request(url).GetResponse()) using (var src = resp.GetResponseStream()) using (var dst = File.Create(tmp))
+                    src.CopyTo(dst);
+                if (new FileInfo(tmp).Length != size || Sha256(tmp) != sha) { File.Delete(tmp); throw new Exception("下载的文件校验没通过"); }
+                if (File.Exists(tar)) File.Delete(tar);
+                File.Move(tmp, tar);
+            }
+            var tmpDll = dll + ".part";
+            ExtractTarGzMember(tar, member, tmpDll);
+            if (new FileInfo(tmpDll).Length != dllSize || Sha256(tmpDll) != dllSha) { File.Delete(tmpDll); throw new Exception("解出来的 d3d9.dll 校验没通过"); }
+            if (File.Exists(dll)) File.Delete(dll);
+            File.Move(tmpDll, dll);
+            return dll;
+        }
+
+        /// 装 DXVK：失败不影响别的组件，只记一条提示
+        void SetDxvk(Game g, Comp c)
+        {
+            var data = Path.Combine(g.Dir, "Data");
+            var dst = Path.Combine(data, "d3d9.dll");
+            string why = null;
+            if (File.Exists(dst))
+                why = "Data 里已经有别的 d3d9.dll（可能是你自己装的 DXVK 或 ReShade），没有覆盖。";
+            else if (!File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.SystemX86), "vulkan-1.dll")))
+                why = "找不到 32 位 Vulkan 运行库（vulkan-1.dll），显卡驱动可能太旧或没装全，装了游戏也进不去。";
+            else
+                try
+                {
+                    var dll = EnsureDxvk(c);
+                    File.Copy(dll, dst, true);
+                    File.WriteAllText(Path.Combine(data, DxvkMark), new JavaScriptSerializer().Serialize(new Dictionary<string, object> {
+                        { "d3d9.dll", Sha1(dst) }, { "version", Str(c.Raw, "version") } }), new UTF8Encoding(false));
+                    Log("  DXVK " + Str(c.Raw, "version") + " 已安装（Data\\d3d9.dll）");
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    why = "下载或解压失败（" + ex.Message + "）。可以稍后再点“安装 / 更新”重试，或自己从 github.com/doitsujin/dxvk/releases 下载 "
+                          + Path.GetFileName(Str(c.Raw, "url")) + "，放进 " + Path.Combine(Cache, "dxvk-" + Str(c.Raw, "version")) + " 后重试。";
+                }
+            Notes.Add("DXVK 没有安装：" + why);
+            Log("  跳过 DXVK：" + why);
+        }
+
+        /// 只删本 MOD 放进去、之后没被换过的 d3d9.dll
+        void RemoveDxvk(Game g)
+        {
+            var data = Path.Combine(g.Dir, "Data");
+            var mk = Path.Combine(data, DxvkMark);
+            if (!File.Exists(mk)) return;
+            var mark = (Dictionary<string, object>)new JavaScriptSerializer().DeserializeObject(File.ReadAllText(mk, Encoding.UTF8));
+            var q = Path.Combine(data, "d3d9.dll");
+            if (File.Exists(q) && mark.ContainsKey("d3d9.dll") && Sha1(q) == (string)mark["d3d9.dll"]) File.Delete(q);
             File.Delete(mk);
         }
 
@@ -249,6 +452,7 @@ namespace CNVoiceInstaller
             }
             var data = Path.Combine(g.Dir, "Data");
             RemoveFps(g);
+            RemoveDxvk(g);
             var marker = Path.Combine(data, Marker);
             if (File.Exists(marker)) File.Delete(marker);
             var bigs = Directory.GetFiles(data, "CNVoice*.big").Select(Path.GetFileName).Concat(LegacyBigs).Distinct();
@@ -381,11 +585,12 @@ namespace CNVoiceInstaller
             if (want.Count == 0) return;
             try
             {
-                var voice = want.Where(c => c.Kind != "text" && c.Kind != "fps").ToList();
+                var voice = want.Where(c => c.Kind != "text" && !IsAddon(c)).ToList();
                 var text = want.Where(c => c.Kind == "text").ToList();
                 if (voice.Count > 0) SetVoice(g, voice);
                 if (text.Count > 0) SetText(g, text);
                 if (want.Any(c => c.Kind == "fps")) SetFps(g, fps);
+                foreach (var c in want.Where(c => c.Kind == "dxvk")) SetDxvk(g, c);
                 WriteMarker(g, Version, Build, Base, want.Select(c => c.Id));
                 try { ReapplyCached(g); } catch (Exception ex) { Log("  （已下载的更新没能重新应用：" + ex.Message + "）"); }
             }
@@ -564,24 +769,51 @@ namespace CNVoiceInstaller
                 r.Add(new Check(2, "Steam 启动参数里有 -modconfig", "用其它 MOD 启动时不会加载本 MOD。请在 Steam → 属性 → 启动选项里删掉它。"));
             else if (opts.Count > 0)
                 r.Add(new Check(0, "Steam 启动参数", string.Join(" / ", opts) + "（不影响本 MOD）"));
-            // 高帧率补丁 / 其它 d3d9.dll
-            bool fps = File.Exists(Path.Combine(data, "CnCFpsUnlocker.dll"));
-            foreach (var d in new[] { Path.Combine(data, "d3d9.dll"), Path.Combine(g.Dir, "d3d9.dll") })
-                if (File.Exists(d) && !fps)
-                    r.Add(new Check(1, "发现其它 d3d9.dll", d + "。可能是 DXVK、ReShade 等工具，和高帧率补丁不能同时使用。"));
+            // 高帧率补丁（加载器 d3dx9_35.dll；旧版是 d3d9.dll）和 d3d9.dll（DXVK / ReShade / 旧加载器）
+            var d3d9 = Path.Combine(data, "d3d9.dll");
+            bool legacyProxy = IsSageProxy(d3d9) && File.Exists(Path.Combine(data, FpsPlugin));
+            bool fps = File.Exists(Path.Combine(data, FpsPlugin)) && (File.Exists(Path.Combine(data, FpsProxy)) || legacyProxy);
+            var dxMark = Path.Combine(data, DxvkMark);
+            if (File.Exists(d3d9) && !legacyProxy)
+            {
+                if (File.Exists(dxMark))
+                    r.Add(new Check(0, "DXVK 已安装", "Data\\d3d9.dll 是本 MOD 装的 DXVK（把 DirectX 9 转成 Vulkan）。想去掉：在安装器里取消勾选 DXVK 再点“安装 / 更新”。"));
+                else
+                {
+                    bool dxvk = false;
+                    try { dxvk = IndexOf(File.ReadAllBytes(d3d9), Encoding.ASCII.GetBytes("dxvk")) >= 0; } catch { }
+                    r.Add(new Check(0, dxvk ? "Data 里有 DXVK（你自己装的）" : "Data 里有别的 d3d9.dll",
+                                    d3d9 + (dxvk ? "。本 MOD 不会动它。" : "。可能是 ReShade 等画面工具，和高帧率补丁互不冲突（补丁用的是 " + FpsProxy + "），本 MOD 不会动它。")));
+                }
+            }
+            if (legacyProxy)
+                r.Add(new Check(1, "高帧率补丁的加载器还在旧位置", "加载器是 Data\\d3d9.dll（旧版放法），会占着 d3d9.dll，DXVK、ReShade 装不进去。"
+                                + "重新运行本安装程序、勾选“高帧率”再点“安装 / 更新”，会换成 " + FpsProxy + "。"));
             if (fps)
             {
                 var set = FpsSetting(g);
-                r.Add(new Check(0, "高帧率补丁已安装", "SAGE-Unlocked，" + (set.HasValue ? "设为 " + set + " 帧" : "没有读到帧率设置") + "（不会超过显示器刷新率；在 Data\\SAGEUnlocked.ini 里改，填 15 的倍数）"
+                r.Add(new Check(0, "高帧率补丁已安装", "SAGE-Unlocked，加载器 Data\\" + (legacyProxy ? "d3d9.dll" : FpsProxy) + "，" + (set.HasValue ? "设为 " + set + " 帧" : "没有读到帧率设置") + "（不会超过显示器刷新率；在 Data\\SAGEUnlocked.ini 里改，填 15 的倍数）"
                                 + (File.Exists(Path.Combine(data, FpsMark)) ? "。" : "。这是你自己装的，本 MOD 不会动它。")));
                 // 1.9.5 及更早的原版插件让游戏逻辑跟着帧率走，联机会不同步；修好的版本在日志的 sites 行里有 logicrate
                 var ours = Path.Combine(Root, "fps", "CnCFpsUnlocker.dll");
                 var log = Path.Combine(data, "SAGEUnlocked.log");
+                string logText = null;
+                try { if (File.Exists(log)) logText = File.ReadAllText(log, Latin1); } catch { }
                 bool fixedDll = (File.Exists(ours) && Sha1(ours) == Sha1(Path.Combine(data, "CnCFpsUnlocker.dll")))
-                                || (File.Exists(log) && File.ReadAllText(log, Latin1).Contains("| logicrate "));
+                                || (logText != null && logText.Contains("| logicrate "));
                 if (!fixedDll)
                     r.Add(new Check(1, "高帧率补丁可能是旧版", "旧版会让联机不同步（双方帧率设置不同、或对方没装插件时）。"
                                     + "重新运行本安装程序、勾选“高帧率”再点“安装 / 更新”，就会换成本 MOD 附带的修复版。"));
+                // 日志里补丁没打上的说明：OFF = 整个功能关掉了，WARNING = 有风险但没强关
+                if (logText != null)
+                {
+                    var bad = logText.Split('\n').Select(x => x.Trim()).Where(x => x.StartsWith("OFF ") || x.StartsWith("WARNING")).Distinct().Take(4).ToList();
+                    foreach (var line in bad)
+                        r.Add(new Check(1, "高帧率补丁日志：" + (line.StartsWith("OFF ") ? "有功能被关掉" : "有警告"),
+                                        line + "（出自 Data\\SAGEUnlocked.log；通常是游戏版本和补丁对不上，把这个日志发给作者）"));
+                }
+                else
+                    r.Add(new Check(0, "还没有高帧率补丁的日志", "启动一次游戏后，Data\\SAGEUnlocked.log 的第一行会写“drop-in DLL " + FpsProxy + "”，说明补丁生效了。"));
             }
             return r;
         }
@@ -899,6 +1131,7 @@ namespace CNVoiceInstaller
             { "movie",     new[] { "过场视频配音",     "过场动画、简报、视频通话" } },
             { "text",      new[] { "简体中文文字",     "界面、说明、字幕改为简体" } },
             { "fps",       new[] { "高帧率 120 帧",    "画面更流畅，已修好联机不同步" } },
+            { "dxvk",      new[] { "DXVK（可选）",     "显卡改走 Vulkan，部分电脑更流畅；安装时联网下载" } },
         };
 
         const string Xaml = @"
@@ -1207,7 +1440,7 @@ namespace CNVoiceInstaller
                 title.Children.Add(new TextBlock { Text = info[0], FontSize = 14.5, FontWeight = FontWeights.SemiBold, Foreground = Brush("#ECEEF1") });
                 stack.Children.Add(title);
                 stack.Children.Add(new TextBlock { Text = info[1], FontSize = 11.5, Foreground = Brush("#8A9099"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 3, 0, 0) });
-                c.Box = new CheckBox { Content = stack, IsChecked = c.Kind != "fps", HorizontalContentAlignment = HorizontalAlignment.Stretch };   // 帧率插件默认不勾
+                c.Box = new CheckBox { Content = stack, IsChecked = !Mod.IsAddon(c), HorizontalContentAlignment = HorizontalAlignment.Stretch };   // 帧率插件默认不勾
                 card.Child = c.Box;
                 list.Children.Add(card);
             }
@@ -1245,6 +1478,8 @@ namespace CNVoiceInstaller
                 if (any.Count > 0) c.Box.IsChecked = any.Contains(c.Id);
                 if (c.Kind == "fps" && !any.Contains(c.Id) && games.Any(g => File.Exists(Path.Combine(g.Dir, "Data", "CnCFpsUnlocker.dll"))))
                     c.State.Text = "你已自己装过";
+                if (c.Kind == "dxvk" && !any.Contains(c.Id) && games.Any(g => Mod.HasForeignD3d9(g)))
+                    c.State.Text = "Data 里已有 d3d9.dll";
             }
             var status = Find<TextBlock>("Status");
             status.Foreground = Brush("#8A9099");
@@ -1399,7 +1634,7 @@ namespace CNVoiceInstaller
                 mod.Log(g.Label + "：" + (want.Count == 0 ? "正在恢复原版……" : "正在安装……"));
                 try
                 {
-                    if (want.Any(c => c.Kind != "text" && c.Kind != "fps"))
+                    if (want.Any(c => c.Kind != "text" && !Mod.IsAddon(c)))
                     {
                         var w = mod.AudioWarning(g);
                         if (w != null) warnings.Add(g.Label + "：" + w);
