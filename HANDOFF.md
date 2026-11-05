@@ -29,6 +29,10 @@
 - 测试用 ini 新选项 `hide=sched,logicrate,clock,newtick`：假装这些补丁点没找到。测试台冒烟（红警3 1.13 主菜单 25 秒）：hide=sched → 日志写"OFF high fps ... stays at 30 fps"；hide=logicrate,clock → WARNING + OFF frameinterp；hide=newtick → OFF batches，都没崩。
 - 还没做："界面上说明"（安装器的诊断页读日志里的 OFF/WARNING 行显示出来）——Installer.cs 诊断那段（`fixedDll` 附近）加几行即可。
 
+**新规则（总控 2026-11-05 转达）**：①开测试台游戏前先拿锁（`python -I ../RA3-CampaignLab/ra3voice/reslock.py acquire bench voice 20 高帧率测试`，用完 release），别长时间霸占——引擎线有探针在排队；run_bench.ps1 自己也会拿 bench.json，所以 fps_regress 每次单独启动游戏时才占锁，但三个设置连续跑约 55 分钟，**跑之前先问总控/看有没有人在排队**。②ADR 0021：两个仓库各有私有远端 `backup`（RA3-ChineseVoice-private、SAGE-smooth-private），**每次提交后 `git push backup --all`**，公开的 origin / fork 不推；别改可见性。③总控同意：代理用 d3dx9_35.dll；DXVK 只从 github.com/doitsujin/dxvk 官方 release 下、ReShade 只从 reshade.me 下，下载不用再问用户（用户原话"需要任何内容直接下载就行，不要停下来"），放进独立的空目录，只在测试台用；日志和安装器说明里要写清插件占的是哪个文件名（d3dx9_35.dll）。
+
+**完整回放（30/60/120，1x）还没跑完**：2026-11-05 启动过一次，因总控要测试台被我中途停了（ini/dll 已还原，bench.json 已删）。重跑：`pwsh -NoProfile -Command "python -I -X utf8 tools/fps_regress.py --dll <新 dll> --row 3"`（约 55 分钟；`--fps 120` 单设置约 17 分钟）。已有的证据：120 帧 3x 到结尾无弹窗（旧 1.9.5 dll，结尾画面 270 s）；负对照 `--ini hide=logicrate`（1.9.7-cnvoice dll，1x）255 秒提前结束（期望约 985 秒）。
+
 **第 4 步 dinput8 / DXVK：开头，卡在两件事上（已发消息问总控）**
 - **事实纠正**：红警3（1.13 和 Uprising 1.0/1.1）的 .game 不导入、也不加载 dinput8.dll（导入表只有 d3d9、d3dx9_35、DSOUND、XINPUT1_3 和几个系统 dll；测试台 shim 日志也写 `loaded: dinput8 00000000`）。dinput8.dll 是泰伯利亚之战/凯恩之怒的。Data 里的 xinput1_3.dll 是 Steam 原版文件，DSOUND.dll 是用户的 Tacitus。所以代理改成 **d3dx9_35.dll**（游戏导入它，真的在系统目录，Data 里没有同名文件）。已在 SAGE-smooth/dll 做好：`proxy.c` 加了 `PROXY_D3DX9` 开关（导出表由 `gen_exports.py` 从真 dll 生成 `d3dx9_35_exports.h`，334 个全部转发）、`build_msvc.bat`（用本机 MSVC BuildTools，不需要 gcc；三种代理 d3d9/dinput8/d3dx9 都能编）。**还没提交，也还没在测试台验证加载**（测试台有自己的 d3d9.dll 截屏 shim 和 d3d9_next.dll 链，验证时要把 d3d9_next.dll 临时改名，再放 d3dx9_35.dll，看 SAGEUnlocked.log 有没有新写）。
 - 等用户答复：(a) 同意用 d3dx9_35.dll 代替 dinput8；(b) 同意下载 DXVK（github.com/doitsujin/dxvk 官方 release 的 tar.gz）和 ReShade 安装包做测试台实测。没有下载，就没法做"插件+DXVK / 插件+ReShade / DXVK+ReShade"实测。
