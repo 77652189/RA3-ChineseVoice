@@ -13,10 +13,27 @@
 - **验不了的（没有对应游戏，只能说明）**：曳光弹、tw/kw 阴影、#31 选中高亮都只对泰伯利亚之战 / 凯恩之怒生效，本机测试台只有红警3，合进来的是上游已验证的原样提交，我们这边只做了编译和红警3 不退化检查。
 - **#34（红警3 联机/战役聊天消息一发就消失，上游 issue 说"1.9.6 起"）上游没有修复，任何分支里都没有。**怀疑是 1.9.6 的某项特效计时修复（浮字 floattext、drawable 淡出 drawfade、特效延迟 fxdelays、特效时钟）把聊天条的淡出提前了，我们的 cnvoice 版本已经带着这些，所以很可能已经影响红警3。查法：测试台开一局遭遇战，Actions 里 key:13 开聊天、字母键（key:vk，shim 会让键保持 300 ms）、再 key:13 发送，截图看消息是否停留；再用 `skip=floattext` / `drawfade` / `fxdelays` / `clock` 逐项关掉对比，找到后只给那一处加"换算回 30Hz/真实时间"。找不出就写明验不了，并把怀疑写进 issue 报告。
 
-**第 2～4 步（还没开始）**
-2. 联机一致性回归：把 desync/bisect.ps1 + replay_crc.py + find_popup.py 做成一条命令（建议放本仓库 tools/ 下，如 tools/fps_regress.py），用 fix120.RA3Replay（120 帧录的 16 分钟）分别在 30/60/120 帧设置下回放到结尾，报告有没有"数据不同步"弹窗；注意 bisect.ps1 写死了测试台路径和回放列表行号（-Row），录像要放进 Documents\Red Alert 3\Replays。**先看一遍 -Seconds 260 能不能跑到录像结尾**，不够就加大。必须用 `pwsh`，并经过测试台锁。
-3. 发行版兜底：哪个补丁点找不到就关掉依赖它的功能，日志写清楚是哪个，不再静默跳过。起点：Unlocker.cs 里日志的 `found:/missing:` 清单（有 `have` 数组）和 `skip=` 机制，#36 的 newtick 兜底（批量逻辑）是现成样板。
-4. 把代理外壳编成 dinput8.dll（dll/proxy.c 有 `PROXY_DINPUT8`，dll/build.bat 已有两条编译命令，需要 32 位 MinGW gcc），d3d9.dll 空出来给 DXVK；安装器（ra3cv.py / build_installer.py 的高帧率选项）加"DXVK（可选，默认不勾）"，只从官方 GitHub release 下载（下载文件要先问用户：说明文件名、来源、大小），照顾已有 ReShade（它也占 d3d9.dll / dxgi.dll，要识别并让路）。实测：插件、DXVK、ReShade 两两组合都能启动、帧数正确。
+**#34 聊天栏（第 1 步，2026-11-05 结论：修不了，跳过）**：测试台上开 CNVChaos 遭遇战（人是观察者位），key:13 开聊天、key:13 发送，再用 WM_CHAR 发字符（`C:` 临时脚本，已丢），共 3 轮 120 帧截图（每轮 99～116 秒逐秒），屏幕上**从没出现过聊天输入框或消息**——观察者位大概根本不能聊天，或者这套输入够不到聊天框，所以"消息一发就消失"没有复现，也就没法用 `skip=` 逐项二分。要修需要一局"人是玩家位"的遭遇战（Skirmish.ini 的大厅默认是观察者+4 个凶残 AI，改成玩家位要在大厅里点阵营栏，这套点击坐标没人量过），或者战役里能开聊天的关卡。怀疑项仍是 floattext / drawfade / fxdelays / clock 四个（见上），没验证，别当结论。
+
+**第 2 步 联机一致性回归：做完（`tools/fps_regress.py`，一条命令）**
+- `pwsh -NoProfile -Command "python -I -X utf8 tools/fps_regress.py"`：30/60/120 帧各回放一遍 `tools/fps_regress/fix120.RA3Replay`（16 分钟、CNV_Chaos 地图、4 个凶残 AI，120 帧录的）到结尾；判据 = 任何截图里没有"数据不同步"弹窗 **且** 看到了结尾的"统计数据"画面。退出码 0 过 / 1 不同步 / 2 没跑到结尾。要点：
+  - 默认点回放界面左下角速度条 3x（`--speed 1` 实时，约 17 分钟一遍；3x 约 4.5 分钟一遍，3 个设置总共约 20 分钟）。3x 实测一遍 120 帧：270 秒看到结尾画面，无弹窗。
+  - 回放列表那一行靠截图认（`tpl_row_name.png` 对名字形状），不靠写死行号；`--row N` 可以手填。回放要放进 Documents\Red Alert 3\Replays（工具自己复制成 fps_regress.RA3Replay），CNVChaos 模组没了会用 CampaignLab 的 chaos_map.py 重建（地图内容不能变，否则录像失效）。
+  - 命令行 `-replayGame -file` 试过，游戏报"加载重播时发生错误"，所以走菜单点击。
+  - 自带负向对照：`--dll <新 dll> --ini hide=logicrate --fps 120 --seconds 230` 必须报 FAIL（逻辑率读取被藏起来 = 老版本行为）。结果见下面"验证记录"。
+  - 要经过测试台锁：自己等 bench.json 消失；改的 ini/dll 跑完放回。`pwsh -File run_bench.ps1` 的 `-Extra` 以 `-` 开头会被当成参数，要用 `-Command "& ...ps1 -Extra '...'"`。
+  - 排障时发现：我临时抄的 run_bench 副本跑到一半会卡死并留下锁和游戏进程（原因没查），别抄副本，直接用原脚本；PowerShell 变量不分大小写（`$Dll` 和 `$dll` 是同一个）。
+
+**第 3 步 发行版兜底：做完（SAGE-smooth 提交 89d6d8a，分支 smooth-on-fix，没推）**
+- 找不到补丁点就在日志里写 `OFF ...` / `WARNING ...` 行：找不到 `sched`（节拍调度）→ 整个高帧率关掉、游戏留在 30 帧（`OFF high fps`）；找不到 `logicrate` → `WARNING`（联机/回放会不同步，单人不受影响，因为没法判断是真没有还是特征码对不上，不强关）；`clock` 找不到 → `OFF frameinterp`；`turrets`、平滑曳光弹、`newtick`（批量逻辑，#36 兜底）同理。可见效果类的（floattext、glow…）只出现在 `missing:` 清单里。
+- 测试用 ini 新选项 `hide=sched,logicrate,clock,newtick`：假装这些补丁点没找到。测试台冒烟（红警3 1.13 主菜单 25 秒）：hide=sched → 日志写"OFF high fps ... stays at 30 fps"；hide=logicrate,clock → WARNING + OFF frameinterp；hide=newtick → OFF batches，都没崩。
+- 还没做："界面上说明"（安装器的诊断页读日志里的 OFF/WARNING 行显示出来）——Installer.cs 诊断那段（`fixedDll` 附近）加几行即可。
+
+**第 4 步 dinput8 / DXVK：开头，卡在两件事上（已发消息问总控）**
+- **事实纠正**：红警3（1.13 和 Uprising 1.0/1.1）的 .game 不导入、也不加载 dinput8.dll（导入表只有 d3d9、d3dx9_35、DSOUND、XINPUT1_3 和几个系统 dll；测试台 shim 日志也写 `loaded: dinput8 00000000`）。dinput8.dll 是泰伯利亚之战/凯恩之怒的。Data 里的 xinput1_3.dll 是 Steam 原版文件，DSOUND.dll 是用户的 Tacitus。所以代理改成 **d3dx9_35.dll**（游戏导入它，真的在系统目录，Data 里没有同名文件）。已在 SAGE-smooth/dll 做好：`proxy.c` 加了 `PROXY_D3DX9` 开关（导出表由 `gen_exports.py` 从真 dll 生成 `d3dx9_35_exports.h`，334 个全部转发）、`build_msvc.bat`（用本机 MSVC BuildTools，不需要 gcc；三种代理 d3d9/dinput8/d3dx9 都能编）。**还没提交，也还没在测试台验证加载**（测试台有自己的 d3d9.dll 截屏 shim 和 d3d9_next.dll 链，验证时要把 d3d9_next.dll 临时改名，再放 d3dx9_35.dll，看 SAGEUnlocked.log 有没有新写）。
+- 等用户答复：(a) 同意用 d3dx9_35.dll 代替 dinput8；(b) 同意下载 DXVK（github.com/doitsujin/dxvk 官方 release 的 tar.gz）和 ReShade 安装包做测试台实测。没有下载，就没法做"插件+DXVK / 插件+ReShade / DXVK+ReShade"实测。
+- 安装器要改的地方（读过，没动）：`installer/gui/Installer.cs`（`FpsDlls`、`SetFps` 里"别的 d3d9.dll 就跳过"那段在换成 d3dx9_35 后不再需要，但旧版装过 d3d9.dll 的要迁移：看 CNVoice_fps.json 里记的哈希，是我们的就删；`RemoveFps`；新组件 kind="dxvk"：默认不勾，安装时从官方 release 下载，核 SHA256，只放 x32\d3d9.dll；Data 里已有别人的 d3d9.dll（ReShade 等）就跳过并说明；Installer.cs 里已有 Request()/Sha256() 可复用，不走镜像）、`installer/installer.ps1`（同样的 FpsDlls/Set-Fps）、`ra3cv.py`（`FPS_FILES`、manifest 里加 dxvk 组件、`third_party/sage-unlocked/` 里的 d3d9.dll 换成 d3dx9_35.dll，CnCFpsUnlocker.dll 换成 1.9.7-cnvoice 新版，`FPS_SOURCE` 换成新提交）、`installer/README.txt` 和 `docs/article/xiaoheihe.md` 里提到 d3d9.dll 的句子。
+- 帧数验证（"帧数也对"）用测试台 shim 日志的 `fps N` 行。
 
 ## 当前切片：通讯画面试验（说话头像 + 全屏过场，2026-11-01 总控交的；下载许可是用户亲口给的，H3 那项除外）
 - **口音驱动两个模型都跑通了（2026-11-02）**，试听页 `work/cutscene_probe/index.html`（视频在 `video/`，数字在 `results.json`，脚本 `tools/cutscene_probe.py`、`tools/cutscene_probe_page.py`）。沃斯定妆照 + 她 A4 的 2 句中文 2 句英文，输出 288×288 / 24 fps，RTX 5060 Ti 16 GB：
