@@ -35,7 +35,7 @@ PLAN = 'docs/story/plans/a1.md'
 # SET=shell: the pre-mission briefing of A1 (总控 2026-11-29): explicit event names, spoken by 沃斯 with the same reference
 SET = os.environ.get('A1_SET', 'a1')
 SHELL = [('CNV_SHELL_I_010100', '指挥官，别列津的抵抗军昨夜夺下了旧金山的要塞，连同我们的零件车队。', None),
-         ('CNV_SHELL_I_010200', '目标1：守住四座电站', '目标一：守住四座电站'),
+         ('CNV_SHELL_I_010200', '目标1：夺回四座电站', '目标一：夺回四座电站'),
          ('CNV_SHELL_I_010300', '城东南角的步兵基地还在我们手里。苏军占着城里的电站，夺回四座，未来科技的原型机就能把谭雅送进要塞。', None),
          ('CNV_SHELL_I_010400', '目标2：夺回要塞，在桥头截住车队', '目标二：夺回要塞，在桥头截住车队'),
          ('CNV_SHELL_I_010500', '指挥官，两个目标都已标在地图上。', None)]
