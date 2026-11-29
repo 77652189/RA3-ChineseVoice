@@ -2,6 +2,10 @@
 
 状态与路线以 `docs/phase2_scope.md` 为准。
 
+## 当前切片：A1 白盒占位配音（2026-11-29 总控交；GPT-SoVITS，不精修）+ 音羽样稿（11-28）
+- **A1 占位配音做完**：`tools/a1_placeholder.py`（prep / dub / pick 三步），台词取 CampaignLab origin/main 的 `docs/story/plans/a1.md` 全部 `说:` 行，22 句（沃斯 17、黑尔 4、普雷斯顿 1、别列津 1 之类，播报 1 句是原版事件 `Aeva_ReinfHavArriv` 不配）；21 句交付到 `work/campaign/zh/A1/CNV_A1_<编号>.wav` + manifest.json + README.txt（谁用哪个参考写在里面）。每句 4 遍、Whisper CER 全 0、没有空音频/开口就停（脚本遇到过短会换种子重出）。**电流声没有自动测，要人听**。另写了 `lines/campaign/a1.json`（占位台词表，让 `campaign_lines.py route A1 --version zh` 找得到：22 句、0 缺录音、5 句黑尔/普雷斯顿/别列津走旧 zh 录音通道）；注意它不是 `sync` 从 flow 脚本生成的，`sync a1` 会把它按 flow/a1.md 重写。
+- **音羽样稿（11-28）**：`tools/otowa_demo.py`，输出 `work/voice_design/otowa_demo/01..18.mp3` + manifest.json，已交总控；日语巫女吟诵音色用 Qwen3 VoiceDesign + Base 克隆，成品放慢到 80%，没人听过，测量见该目录 `_work/report.json`。
+
 ## 当前切片：高帧率插件维护 + DXVK 可选项（2026-11-05 总控交，用户定方案 A："可以，按A做"；"DXVK倒是可以作为可选的add-on"）
 
 材料：总控摸底 RA3-CampaignLab/work/re/fps-unlock-survey.md；源码 ../SAGE-smooth 分支 smooth-on-fix；联机测试方法和脚本 ../SAGE-Unlocked/desync/（bisect.ps1 跑回放找"数据不同步"弹窗、replay_crc.py 比逻辑校验码、UPSTREAM.md 说明；该目录在 .git/info/exclude 里，不进 git）。规则：本仓库只提交不推送；SAGE-smooth 推不推 fork 要有用户授权记录（本节写作时没找到对 1.9.7-cnvoice 这批新提交的授权，**没推**）；不发新版、不上传网盘；录音播放不能让用户听到；不改 CampaignLab 的 plan/ADR/HANDOFF。

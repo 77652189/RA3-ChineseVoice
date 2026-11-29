@@ -1,0 +1,228 @@
+{
+ "_note": "A1 台词表（占位：tools/a1_placeholder.py 从 RA3-CampaignLab docs/story/plans/a1.md 的 说: 行生成，GPT-SoVITS 占位配音；不是 campaign_lines.py sync 生成的，sync 会按 flow 脚本重写它）。",
+ "level": "A1",
+ "side": "盟军",
+ "lines": [
+  {
+   "id": "A1_001",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "桥上的民用车还没撤完。"
+   },
+   "voice": "allied_intel"
+  },
+  {
+   "id": "A1_002",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "先占一座电站。广场和海滨仓库都不远。"
+   },
+   "voice": "allied_intel"
+  },
+  {
+   "id": "A1_003",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "通电了。兵营也能造标枪兵了。"
+   },
+   "voice": "allied_intel"
+  },
+  {
+   "id": "A1_004",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "播报",
+   "text": {
+    "zh": "援军已抵达。"
+   },
+   "eva": "Aeva_ReinfHavArriv"
+  },
+  {
+   "id": "A1_005",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "谭雅已经在门里了。从里面炸开正门。"
+   },
+   "voice": "allied_intel"
+  },
+  {
+   "id": "A1_006",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "黑尔",
+   "text": {
+    "zh": "朋友们，感谢盟军替我们找回公司财产。"
+   },
+   "voice": "hale"
+  },
+  {
+   "id": "A1_007",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "普雷斯顿",
+   "text": {
+    "zh": "老板，有一箱的封条松了。"
+   },
+   "voice": "hale_aide"
+  },
+  {
+   "id": "A1_008",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "黑尔",
+   "text": {
+    "zh": "小小请求，箱子请不要打开。"
+   },
+   "voice": "hale"
+  },
+  {
+   "id": "A1_009",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "黑尔",
+   "text": {
+    "zh": "对了，胡佛水坝那边的电，劳烦照看一下。"
+   },
+   "voice": "hale"
+  },
+  {
+   "id": "A1_010",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "指挥官，那些箱子的报关单是空的。"
+   },
+   "voice": "allied_intel"
+  },
+  {
+   "id": "A1_011",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "正街有熊。让间谍从广场东北角走后巷。"
+   },
+   "voice": "allied_intel"
+  },
+  {
+   "id": "A1_012",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "他们在院口集结。等站近些，一次收过来。"
+   },
+   "voice": "allied_intel"
+  },
+  {
+   "id": "A1_013",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "兵营归你了。用他们的燃烧瓶，把楼拿回来。"
+   },
+   "voice": "allied_intel"
+  },
+  {
+   "id": "A1_014",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "别列津",
+   "text": {
+    "zh": "同志们，零件装好没有？这次轮到苏联赢。"
+   },
+   "voice": "soviet_leader"
+  },
+  {
+   "id": "A1_015",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "家里那台原型机得接四座电站，才能把人送进要塞。"
+   },
+   "voice": "allied_intel"
+  },
+  {
+   "id": "A1_016",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "楼里的兵会被烧死。在街口截住他们。"
+   },
+   "voice": "allied_intel"
+  },
+  {
+   "id": "A1_017",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "帝国舰队在外海咬住了苏军。城里还是我们自己来。"
+   },
+   "voice": "allied_intel"
+  },
+  {
+   "id": "A1_018",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "从山顶看得见伦巴底街了。正门也看清了。"
+   },
+   "voice": "allied_intel"
+  },
+  {
+   "id": "A1_019",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "两座线圈都灭了。现在能接近正门了。"
+   },
+   "voice": "allied_intel"
+  },
+  {
+   "id": "A1_020",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "门开了。主基地在要塞西北角。"
+   },
+   "voice": "allied_intel"
+  },
+  {
+   "id": "A1_021",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "指挥官，你也看见了？"
+   },
+   "voice": "allied_intel"
+  },
+  {
+   "id": "A1_022",
+   "where": "plans/a1.md 说",
+   "n": 0,
+   "who": "沃斯",
+   "text": {
+    "zh": "车队堵在收费站了。主基地旁的小门能抄过去。"
+   },
+   "voice": "allied_intel"
+  }
+ ],
+ "retired": []
+}
