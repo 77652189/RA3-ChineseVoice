@@ -16,7 +16,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-from ra3voice import audio_io, big, snr                      # noqa: E402
+from ra3voice import audio_io, big, slotfree                 # noqa: E402
 from ra3voice.game import AudioStream, chain_for_game        # noqa: E402
 from catalog import GAMES                                    # noqa: E402
 
@@ -30,19 +30,19 @@ def main():
     done = set()
     for g in ('uprising', 'ra3'):        # Uprising's copy wins when both games have the asset, as in catalog.py
         stream = AudioStream(chain_for_game(GAMES[g]))
-        by_path = {a.cdata_path.lower(): a.short_name for a in stream.assets}
         for b in args.batches:
             name = f'CNVoice_{b}.big'
             rel, cur = os.path.join(GAMES[g], 'Data', name), os.path.join(ROOT, 'dist', g, name)
-            paths = [n for n, _, _ in big.read_index(cur)]
-            old = dict(big.read_files(rel, [n for n, _, _ in big.read_index(rel)]))
-            new = big.read_files(cur, paths)
+            # either archive may be in the retail-path layout or the slot-free one (paths differ, compare by asset)
+            old_at, new_at = slotfree.clip_paths(rel, stream), slotfree.clip_paths(cur, stream)
+            old = big.read_files(rel, list(old_at.values()))
+            new = big.read_files(cur, list(new_at.values()))
             n_restored = 0
-            for p in paths:
-                asset = by_path.get(p.lower())
-                if not asset or asset.lower() in keep or asset.lower() in done or p not in old or old[p] == new[p]:
+            for key, p in new_at.items():
+                asset = stream.get(key).short_name
+                if asset.lower() in keep or asset.lower() in done or key not in old_at or old[old_at[key]] == new[p]:
                     continue
-                pcm, sr = snr.decode(old[p])
+                pcm, sr = stream.decode_replacement(stream.get(key), old[old_at[key]])
                 for d in ('voices', 'clean'):
                     audio_io.save_wav(os.path.join(ROOT, d, b, asset + '.wav'), pcm, sr)
                 done.add(asset.lower())

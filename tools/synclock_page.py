@@ -17,7 +17,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import choose_takes                                           # noqa: E402
 import ra3cv                                                  # noqa: E402
-from ra3voice import audio_io, big, fitlen                    # noqa: E402
+from ra3voice import audio_io, big, fitlen, slotfree          # noqa: E402
 from ra3voice.game import AudioStream, chain_for_game         # noqa: E402
 
 OUT = os.path.join(ROOT, 'work', 'synclock')
@@ -48,7 +48,9 @@ def main():
         _, rate = fitlen.fit(x, len(ref), sr)
         if rate < MIN_RATE:
             continue
-        blob = big.read_files(os.path.join(ROOT, 'dist', 'ra3', ra3cv.COMP_BIG.format(comp)), [a.cdata_path])[a.cdata_path]
+        cb = os.path.join(ROOT, 'dist', 'ra3', ra3cv.COMP_BIG.format(comp))
+        path = slotfree.clip_paths(cb, stream)[n.lower()]
+        blob = big.read_files(cb, [path])[path]
         built, _ = stream.decode_replacement(a, blob)
         for tag, pcm in (('en', ref), ('before', audio_io.to_int16(x)), ('after', built)):
             audio_io.save_wav(os.path.join(OUT, f'{n}_{tag}.wav'), np.asarray(pcm, dtype=np.int16), sr)

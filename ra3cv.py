@@ -22,7 +22,7 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
-from ra3voice import audio_io, big, fitlen, snr, textpack             # noqa: E402
+from ra3voice import audio_io, big, fitlen, slotfree, snr, textpack   # noqa: E402
 from ra3voice.game import AudioStream, chain_for_game          # noqa: E402
 
 GAMES = {
@@ -35,6 +35,11 @@ COMPONENTS = ['allied', 'soviet', 'empire', 'eva', 'commander', 'mission']
 LETTER = {'allied': 'a', 'soviet': 's', 'empire': 'e', 'eva': 'v', 'commander': 'c', 'mission': 'm'}
 COMP_BIG = 'CNVoice_{}.big'
 CORE_BIG = 'CNVoice_core.big'
+# RA3: every voice component is its own AudioFile stream data\additionalmaps\mapmetadata_cnvoice_<c>.* (ra3voice/slotfree.py),
+# which mods launched with -modConfig (Corona) cannot override with their own audio.bin / cdata; no core needed.
+# Uprising keeps the retail-path cdata + core (manifest v7, no mod there that overrides our clips)
+SLOTFREE_GAMES = {'ra3'}
+SLOTFREE_STREAM = 'cnvoice_{}'
 # text component: simplified string tables + fonts with simplified characters (no audio, no core)
 TEXT = 'text'
 FONT_DIR = os.path.join(ROOT, 'third_party', 'fonts', 'out')
@@ -416,13 +421,20 @@ def build_game(game, args):
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(os.path.join(out, 'core'))
     comps = [c for c in COMPONENTS if c in by_comp]
-    for c in comps:
-        # same order as AudioStream.cdata_files: by short name
-        big.write(os.path.join(out, COMP_BIG.format(c)),
-                  [(stream.get(n).cdata_path, blob) for n, (blob, _) in sorted(by_comp[c].items())])
-    for combo in combos(comps):
-        lengths = {n: k for c in combo for n, (_, k) in by_comp[c].items()}
-        big.write(os.path.join(out, 'core', core_name(combo)), [stream.bin_file(lengths)])
+    slot_free = game in SLOTFREE_GAMES
+    if slot_free:
+        # each component its own stream with its own sample counts: no core, and a mod's audio.bin cannot override it
+        retail = slotfree.Retail(stream)
+        for c in comps:
+            big.write(os.path.join(out, COMP_BIG.format(c)), slotfree.build(SLOTFREE_STREAM.format(c), retail, by_comp[c]))
+    else:
+        for c in comps:
+            # same order as AudioStream.cdata_files: by short name
+            big.write(os.path.join(out, COMP_BIG.format(c)),
+                      [(stream.get(n).cdata_path, blob) for n, (blob, _) in sorted(by_comp[c].items())])
+        for combo in combos(comps):
+            lengths = {n: k for c in combo for n, (_, k) in by_comp[c].items()}
+            big.write(os.path.join(out, 'core', core_name(combo)), [stream.bin_file(lengths)])
     text = build_text(game)
     big.write(os.path.join(out, COMP_BIG.format(TEXT)), text)
     movies = build_movies(game, args.voices, out)
@@ -430,9 +442,11 @@ def build_game(game, args):
     info = {'clips': sum(len(v) for v in by_comp.values()), 'components': {c: len(by_comp[c]) for c in comps},
             'voice re-encoded': encoded,
             'text files': [n for n, _ in text], 'movie': movies,
-            'test_build': bool(args.test_on), 'partial': [], 'EnglishAudio.big size': os.path.getsize(audio_big)}
+            'test_build': bool(args.test_on), 'partial': [], 'EnglishAudio.big size': os.path.getsize(audio_big),
+            'slotfree': slot_free}
     json.dump(info, open(os.path.join(out, 'build.json'), 'w', encoding='utf-8'), indent=1)
-    print(f'{game}: {info["components"]} -> {out} ({len(combos(comps))} core variants)' + ('  [TEST BUILD]' if args.test_on else ''))
+    layout = 'slot-free streams, no core' if slot_free else f'{len(combos(comps))} core variants'
+    print(f'{game}: {info["components"]} -> {out} ({layout})' + ('  [TEST BUILD]' if args.test_on else ''))
 
 
 def cmd_build(args):
@@ -476,12 +490,10 @@ def cmd_preview(args):
         if not comp_bigs:
             continue
         stream = AudioStream(chain_for_game(GAMES[g]))
-        by_cdata = {a.cdata_path.lower(): a for a in stream.assets}
         mods[g] = (None, stream)
         for mod in comp_bigs:
-            for n, _, _ in big.read_index(mod):
-                if n.lower() in by_cdata:
-                    sources[by_cdata[n.lower()].short_name.lower()] = (g, n, mod)
+            for name, n in slotfree.clip_paths(mod, stream).items():
+                sources[name] = (g, n, mod)
     index = []
     for b in batches:
         os.makedirs(os.path.join(out, b, 'mod'), exist_ok=True)
@@ -767,7 +779,11 @@ def cmd_patch(args):
             shipped = {arc: set(names) for arc, names in index[b]['games'].get(g, {}).items()}
             for arc, names in earlier[b, g].items():
                 shipped.setdefault(arc, set()).update(names)
-            gone = [f'{arc}:{n}' for arc, names in shipped.items() for n in sorted(names - set(new[g].get(arc, {})))]
+            # moving to the slot-free streams leaves the old retail-path clips (and the core) unused in a patched
+            # install: the stream in the patch archive comes first and carries its own sample counts
+            moved = json.load(open(os.path.join(ROOT, 'dist', g, 'build.json'), encoding='utf-8')).get('slotfree')
+            gone = [f'{arc}:{n}' for arc, names in shipped.items() for n in sorted(names - set(new[g].get(arc, {})))
+                    if not (moved and n.lower().startswith('data\\audio\\cdata\\'))]
             if gone:
                 sys.exit(f'{g}: {len(gone)} files shipped before (base {b}) are missing from dist (a patch cannot '
                          f'delete them), e.g. {gone[:3]}; make a new full release instead')

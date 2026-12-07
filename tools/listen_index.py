@@ -17,7 +17,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from ra3voice import big, textpack  # noqa: E402
+from ra3voice import big, slotfree, textpack  # noqa: E402
 
 VOICE = ['allied', 'soviet', 'empire', 'eva', 'commander', 'mission']
 FACTION = {'A': '盟军', 'S': '苏联', 'J': '帝国', 'I': '帝国'}
@@ -150,15 +150,15 @@ def entries(game, stream, comp_big):
         path = os.path.join(dist, comp_big.format(b))
         if not os.path.exists(path):
             continue
-        inside = {n.lower() for n, _, _ in big.read_index(path)}
+        inside = slotfree.clip_paths(path, stream)
         for a in stream.assets:
-            if a.cdata_path.lower() not in inside or a.short_name.lower() not in rows:
+            if a.short_name.lower() not in inside or a.short_name.lower() not in rows:
                 continue
             batch, r = rows[a.short_name.lower()]
             sr, ch = stream._layout(a)
             kind = 'x' if stream.header_in_bin(a) is None else 's'
             cat, grp = group_of(batch, r, names)
-            out.append([cat, grp, r['zh'], r['en'], game, comp_big.format(b), a.cdata_path, kind, sr, ch, 0, 0])
+            out.append([cat, grp, r['zh'], r['en'], game, comp_big.format(b), inside[a.short_name.lower()], kind, sr, ch, 0, 0])
     movie_big = os.path.join(dist, comp_big.format('movie'))
     if os.path.exists(movie_big):
         inside = {n.lower() for n, _, _ in big.read_index(movie_big)}

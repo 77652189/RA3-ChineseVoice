@@ -392,6 +392,8 @@ function Set-Voice($g, [string[]]$want) {
     $files = Join-Path $Here $g.Kind
     # 带字母的组件改语音，需要配套的长度表（core）；过场视频这类整文件替换的组件没有字母，不需要
     $letters = -join @($VoiceComp | Where-Object { $want -contains $_ } | ForEach-Object { $CompLetter[$_] })
+    # 免槽位版本（红警3 1.2 起）：每个语音组件自带长度，不用长度表，大型 MOD 也盖不掉
+    if ($Pkg.games.($g.Kind).slotfree) { $letters = '' }
     $core = Join-Path $files "core\CNVoice_core_$letters.big"
     if ($letters -and -not (Test-Path -LiteralPath $core)) { Say "  安装包里缺少 $($g.Kind)\core\CNVoice_core_$letters.big" 'Red'; return $false }
     foreach ($c in $want) {

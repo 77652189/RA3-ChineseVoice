@@ -2,6 +2,13 @@
 
 状态与路线以 `docs/phase2_scope.md` 为准。
 
+## 当前切片：兼容日冕等大型 MOD（12-07 总控转达用户决定，进行中）
+
+- **原因**（10-15 的观察 + 12-07 测试台模拟）：日冕用 `-modConfig` 带进自己的 EVA 音频（和长度表），mod 配置里的包排在基础配置前面，同路径文件先到先得，所以我们放在原版路径的 cdata + core 被盖掉；不是没加载（10-15 单位语音、过场都是中文，只有 EVA 是日冕的）。
+- **做法**（学 Abgetrennter/RA3-VoicePacker 的思路，代码自己写）：原版红警3每个语音组件改成独立数据流 `data\additionalmaps\mapmetadata_cnvoice_<组件>.*`（`ra3voice/slotfree.py`，`ra3cv.SLOTFREE_GAMES = {'ra3'}`）：AudioFile 沿用原版类型和实例 id、换成自己的实例哈希和长度，引用区为空，不带 mod.* / mod.str。游戏会打开所有已加载包里的 `data\additionalmaps\mapmetadata_*.manifest`（原版 MapsExtra.big 的 mapmetadata_ra3bonus 也是这样），所以装在基础配置里就行，**不改日冕的 skudef**（日冕启动器每次启动都会重写它）。红警3不再要 core；起义时刻不变。
+- **测试台模拟（12-07，1.12 + -modConfig，按钮点击音换成测试音，系统回放录音找频率）**：只装新数据流 → 听到我们的音；模拟 mod（自带 audio.bin + 原版路径 cdata，即日冕的做法）→ 听到 mod 的音；模拟 mod + 新数据流 → 听到我们的音、mod 的音没出现；mod 用 mod.* 清单覆盖 AudioFile 本身就不生效。探针脚本在 scratchpad（`build_probe.py`、`run_probe.py`），没进仓库。
+- **还没做**：对局内（串流任务对白 MA01_AlliedIntel01-06）验证；真日冕实测（日冕已卸载，下载目录的 9710 安装程序是 0 字节、9381 没签名，等用户自己装）；出补丁 v1.2（基底 20261017-0012 和 20261013-1101；红警3 这次约 530 MB，`cmd_patch` 已放行“原版路径 cdata 不再出现”）；更新说明先给用户过目。
+
 ## 当前切片：A1 白盒占位配音（2026-11-29 总控交；GPT-SoVITS，不精修）+ 音羽样稿（11-28）
 - **A1 占位配音做完**：`tools/a1_placeholder.py`（prep / dub / pick 三步），台词取 CampaignLab origin/main 的 `docs/story/plans/a1.md` 全部 `说:` 行，22 句（沃斯 16，播报 1，黑尔 3，普雷斯顿 1，别列津 1；播报 1 句是原版事件 `Aeva_ReinfHavArriv` 不配）；21 句交付到 `work/campaign/zh/A1/CNV_A1_<编号>.wav` + manifest.json + README.txt（谁用哪个参考写在里面）。每句 4 遍、Whisper CER 全 0、没有空音频/开口就停（脚本遇到过短会换种子重出）。**电流声没有自动测，要人听**。另写了 `lines/campaign/a1.json`（占位台词表，让 `campaign_lines.py route A1 --version zh` 找得到：22 句、0 缺录音、5 句黑尔/普雷斯顿/别列津走旧 zh 录音通道）；注意它不是 `sync` 从 flow 脚本生成的，`sync a1` 会把它按 flow/a1.md 重写。
 - **A1 战前简报 5 句（11-29）**：同一个脚本 `A1_SET=shell`（先 prep 再 dub 再 pick），沃斯 allied_intel ref_2，事件 CNV_SHELL_I_010100…010500，交付到 `work/campaign/zh/SHELL/`；"目标1/2"合成时念"目标一/二"，字幕文本仍是原文；CER 全 0。

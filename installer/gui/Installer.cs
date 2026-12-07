@@ -90,6 +90,14 @@ namespace CNVoiceInstaller
 
         public string BigOf(string id) { return CompBig.Replace("{}", id); }
 
+        /// 免槽位版本（红警3 1.2 起）：每个语音组件是自带长度的独立数据流，不用长度表（core），大型 MOD 也盖不掉
+        public bool SlotFree(string kind)
+        {
+            if (kind == null || !Games.ContainsKey(kind)) return false;
+            var info = Games[kind] as Dictionary<string, object>;
+            return info != null && info.ContainsKey("slotfree") && info["slotfree"] is bool && (bool)info["slotfree"];
+        }
+
         /// 这个安装包里有没有这个游戏的文件（原版版 / 起义时刻版只带一个游戏）
         public bool Covers(string kind) { return kind != null && Games.ContainsKey(kind) && Directory.Exists(Path.Combine(Root, kind)); }
 
@@ -485,7 +493,7 @@ namespace CNVoiceInstaller
         void SetVoice(Game g, List<Comp> want)
         {
             // 带字母的组件改语音，需要和组合完全对应的长度表；过场视频这类整文件替换的没有字母
-            var letters = string.Concat(Comps.Where(c => want.Contains(c) && !string.IsNullOrEmpty(c.Letter)).Select(c => c.Letter));
+            var letters = SlotFree(g.Kind) ? "" : string.Concat(Comps.Where(c => want.Contains(c) && !string.IsNullOrEmpty(c.Letter)).Select(c => c.Letter));
             var core = Path.Combine(Files(g), "core", "CNVoice_core_" + letters + ".big");
             if (letters.Length > 0 && !File.Exists(core)) throw new Exception("安装包里缺少 " + g.Kind + "\\core\\CNVoice_core_" + letters + ".big");
             foreach (var c in want) CopyComp(g, c.Id);
@@ -725,8 +733,8 @@ namespace CNVoiceInstaller
                 if (File.Exists(src) && new FileInfo(src).Length != new FileInfo(dst).Length)
                     r.Add(new Check(2, c.Name + "：文件不完整", BigOf(id) + " 和安装包里的大小不同，可能复制中断或文件损坏。请重新点“安装 / 更新”。"));
             }
-            // 语音长度表和组件是否对应
-            var letters = string.Concat(Comps.Where(c => have.Contains(c.Id) && !string.IsNullOrEmpty(c.Letter)).Select(c => c.Letter));
+            // 语音长度表和组件是否对应（免槽位版本没有长度表）
+            var letters = SlotFree(g.Kind) && !otherVersion ? "" : string.Concat(Comps.Where(c => have.Contains(c.Id) && !string.IsNullOrEmpty(c.Letter)).Select(c => c.Letter));
             var core = Path.Combine(data, CoreBig);
             if (letters.Length > 0)
             {
