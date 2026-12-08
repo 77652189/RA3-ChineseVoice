@@ -19,6 +19,12 @@
 | `tests/` | 格式与打包的回归测试 |
 | `work/terms/` | 术语表（界面名称与配音统一用词） |
 
+## 致谢
+
+- 和日冕等大型 MOD 共存的语音数据流做法（`ra3voice/slotfree.py`），思路来自 Abgetrennter 的 [RA3-VoicePacker](https://github.com/Abgetrennter/RA3-VoicePacker)（MIT）：语音放进不占 MOD 清单槽位的 `data\additionalmaps\mapmetadata_<独有名字>` 数据流，以及这种数据流必须遵守的规则。实现是我们自己写的，没有拷贝它的代码。
+- 帧率解锁插件 [SAGE-Unlocked](https://github.com/TheeHorse/SAGE-Unlocked)，作者 TheeHorse（GPL-3.0）；我们随安装包附带的修改版源码在 [77652189/SAGE-Unlocked](https://github.com/77652189/SAGE-Unlocked/tree/smooth-on-fix)。
+- 配音模型 [IndexTTS2](https://github.com/index-tts/index-tts)。
+
 ## 许可证
 
 代码以 [GPL-3.0](LICENSE) 发布（与安装器将附带的帧率解锁插件 SAGE-Unlocked 一致）。许可证只覆盖本仓库的代码，不覆盖游戏素材和生成的配音。

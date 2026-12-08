@@ -75,7 +75,7 @@ FPS_NAME = '高帧率 120 帧（SAGE-Unlocked）'
 FPS_DIR = os.path.join(ROOT, 'third_party', 'sage-unlocked')
 FPS_VERSION = 'v1.9.5'
 FPS_FILES = ('d3dx9_35.dll', 'CnCFpsUnlocker.dll', 'SAGEUnlocked.ini')
-FPS_SOURCE = 'https://github.com/77652189/SAGE-Unlocked/commit/c2b3da2'   # TODO: full hash once the branch is published
+FPS_SOURCE = 'https://github.com/77652189/SAGE-Unlocked/commit/c2b3da2d7e546a7cea15fec40fc6de27a4787200'
 FPS_PR = 'https://github.com/TheeHorse/SAGE-Unlocked/pull/35'
 # optional DXVK (d3d9 -> Vulkan, zlib licence, https://github.com/doitsujin/dxvk): not shipped, the installer downloads the
 # official release from GitHub and only takes x32\d3d9.dll out of the tar.gz; archive and dll are both pinned by sha256.
