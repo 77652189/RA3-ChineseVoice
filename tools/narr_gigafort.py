@@ -54,11 +54,35 @@ def ref():
     print('ref', round(len(y) / sr, 2), 's')
 
 
-def gsv():
+# 总控 2026-12-10 ablation: is our GPT-SoVITS setup what makes the electric noise / the empty takes?
+#  A as before (v5dev, fp16, English original as reference); B fp32 (the official default); C the released Chinese dub of the
+#  same three lines as reference (prompt_lang zh); D v2ProPlus (the stable release most people use), fp32
+CONDS = {'A': dict(version='v5dev', half=True, ref='en'), 'B': dict(version='v5dev', half=False, ref='en'),
+         'C': dict(version='v5dev', half=True, ref='zh'), 'D': dict(version='v2ProPlus', half=False, ref='en')}
+ZH_CLIPS = [('IUGigaF_voiCreateb', '超级要塞，已激活，随时待命。'), ('IUGigaF_voiAttackd', '目标即将被摧毁。'),
+            ('IUGigaF_voiCreatec', '等待分配任务。')]
+
+
+def ref_zh():
+    import numpy as np
+    from scipy.io import wavfile
+    from ra3voice import audio_io
+    sr, gap, parts = 32000, np.zeros(int(0.25 * 32000), np.float32), []
+    for i, (name, _) in enumerate(ZH_CLIPS):
+        parts += [audio_io.load_mono(os.path.join(ROOT, 'voices', 'empire', name + '.wav'), sr)] + ([gap] if i < len(ZH_CLIPS) - 1 else [])
+    y = np.concatenate(parts)
+    wavfile.write(os.path.join(OUT, 'ref_zh.wav'), sr, (np.clip(y, -1, 1) * 32767).astype(np.int16))
+    print('ref_zh', round(len(y) / sr, 2), 's')
+
+
+def gsv(cond='A'):
+    c = CONDS[cond]
     r = json.load(open(os.path.join(OUT, 'ref.json'), encoding='utf-8'))
-    out = os.path.join(OUT, 'gsv')
+    out = os.path.join(OUT, 'gsv' if cond == 'A' else f'gsv_{cond}')
     os.makedirs(out, exist_ok=True)
-    refwav = os.path.join(OUT, 'ref.wav')
+    refwav = os.path.join(OUT, 'ref.wav' if c['ref'] == 'en' else 'ref_zh.wav')
+    if c['ref'] == 'zh':
+        r = {'text': ''.join(t for _, t in ZH_CLIPS)}
     os.chdir(GSV)
     sys.path[:0] = [GSV, os.path.join(GSV, 'GPT_SoVITS'), ROOT]
     import numpy as np
@@ -67,13 +91,14 @@ def gsv():
     from ra3voice import throttle
     throttle.setup(torch, owner='narr_gigafort')
     from TTS_infer_pack.TTS import TTS, TTS_Config
-    tag = 'v5dev'
+    tag = c['version']
+    vits = 'GPT_SoVITS/pretrained_models/' + ('v2Pro/s2Gv2ProPlus.pth' if tag == 'v2ProPlus' else f'gsv-v5-pretrained/s2G{tag}.pth')
     tts = TTS(TTS_Config({'custom': {
-        'device': 'cuda', 'is_half': True, 'version': tag, 't2s_weights_path': 'GPT_SoVITS/pretrained_models/s1v3.ckpt',
-        'vits_weights_path': f'GPT_SoVITS/pretrained_models/gsv-v5-pretrained/s2G{tag}.pth',
+        'device': 'cuda', 'is_half': c['half'], 'version': tag, 't2s_weights_path': 'GPT_SoVITS/pretrained_models/s1v3.ckpt',
+        'vits_weights_path': vits,
         'bert_base_path': 'GPT_SoVITS/pretrained_models/chinese-roberta-wwm-ext-large',
         'cnhuhbert_base_path': 'GPT_SoVITS/pretrained_models/chinese-hubert-base'}}))
-    stats = {'takes': 0, 'retries': 0, 'failed': 0}
+    stats = {'takes': 0, 'retries': 0, 'failed': 0, 'cond': cond}
     for n, text in enumerate(LINES, 1):
         for k in range(TAKES):
             dst = os.path.join(out, f'{n:02d}_{k}.wav')
@@ -83,7 +108,7 @@ def gsv():
                 for seed in range(1000 + k, 1000 + k + RETRIES * TAKES, TAKES):
                     with throttle.work():
                         chunks = list(tts.run({'text': text, 'text_lang': 'zh', 'ref_audio_path': refwav, 'prompt_text': r['text'],
-                                               'prompt_lang': 'en', 'text_split_method': 'cut0', 'batch_size': 1, 'seed': seed,
+                                               'prompt_lang': c['ref'], 'text_split_method': 'cut0', 'batch_size': 1, 'seed': seed,
                                                'parallel_infer': False}))
                     sr, y = chunks[0][0], np.concatenate([c[1] for c in chunks])
                     if len(y) >= max(0.5, 0.12 * len(PUNCT.sub('', text))) * sr:     # shorter = it stopped early
@@ -97,7 +122,7 @@ def gsv():
             except Exception as e:
                 stats['failed'] += 1
                 print(f'FAILED {n}_{k}: {e!r}', flush=True)
-    json.dump(stats, open(os.path.join(OUT, 'gsv_stats.json'), 'w'))
+    json.dump(stats, open(os.path.join(OUT, 'gsv_stats.json' if cond == 'A' else f'gsv_stats_{cond}.json'), 'w'))
     print('FINISHED', stats, flush=True)
 
 
@@ -177,5 +202,44 @@ table{{border-collapse:collapse;width:100%}}td,th{{padding:8px;border-bottom:1px
     print(json.dumps(stat, ensure_ascii=False), '->', os.path.join(OUT, 'index.html'))
 
 
+def ablate():
+    """Whisper CER of every take of every condition (line 10 left out: its digits are heard as Chinese numerals), the share of
+    attempts that came out empty / too short, 6 kHz+ energy share (a crude electric-noise gauge)."""
+    import numpy as np
+    import torch
+    from scipy.signal import welch
+    from transformers import pipeline
+    import pick
+    from ra3voice import audio_io, throttle
+    throttle.setup(torch, owner='narr_gigafort')
+    asr = pipeline('automatic-speech-recognition', model=pick.MODEL, torch_dtype=torch.float16, device='cuda:0')
+    res = {}
+    for cond in ('A', 'B', 'C', 'D', 'index'):
+        d = os.path.join(OUT, {'A': 'gsv', 'index': 'index'}.get(cond, f'gsv_{cond}'))
+        cers, hfs, best = [], [], {}
+        for p in sorted(glob.glob(os.path.join(d, '*.wav'))):
+            n = int(os.path.basename(p)[:2])
+            if n == 10:
+                continue
+            x = pick.trim(audio_io.load_mono(p, 16000), 16000)
+            said = asr({'raw': x.astype(np.float32), 'sampling_rate': 16000}, generate_kwargs={'language': 'zh', 'task': 'transcribe'})['text'].strip()
+            e = pick.cer(re.sub(r'[A-Za-z]+', '', LINES[n - 1]), re.sub(r'[A-Za-z]+', '', said))
+            cers.append(e)
+            best[n] = min(best.get(n, 9), e)
+            f, P = welch(audio_io.load_mono(p, 24000), 24000, nperseg=2048)
+            hfs.append(float(P[f > 6000].sum() / P.sum()))
+        st = json.load(open(os.path.join(OUT, {'A': 'gsv_stats.json', 'index': 'x'}.get(cond, f'gsv_stats_{cond}.json')))) if cond != 'index' else {}
+        att = st.get('takes', 0) + st.get('retries', 0) + st.get('failed', 0)
+        res[cond] = dict(takes=len(cers), mean_cer=round(float(np.mean(cers)), 3), takes_over_15pct=int(sum(c > 0.15 for c in cers)),
+                         mean_cer_best_of_3=round(float(np.mean(list(best.values()))), 3), hf6k=round(float(np.mean(hfs)), 4),
+                         empty_or_short_rate=(round(st['retries'] / att, 3) if att else None), generation=st)
+        print(cond, res[cond], flush=True)
+    json.dump(res, open(os.path.join(OUT, 'ablation.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+
+
 if __name__ == '__main__':
-    {'ref': ref, 'gsv': gsv, 'index': index, 'page': page}[sys.argv[1]]()
+    a = sys.argv
+    if a[1] == 'gsv':
+        gsv(a[2] if len(a) > 2 else 'A')
+    else:
+        {'ref': ref, 'ref_zh': ref_zh, 'index': index, 'page': page, 'ablate': ablate}[a[1]]()
