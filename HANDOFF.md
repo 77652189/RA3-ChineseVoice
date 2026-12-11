@@ -11,7 +11,12 @@
 - **真日冕实测通过（12-07 晚，日冕 3.259，启动器 3.12.9711.1）**：专用测试副本 `work/cnvbench/RA3`（make_bench.ps1 建，`work/qa/corona_probe/prep_cnvbench.py` 把 .game 换成真拷贝、换上 dist/ra3 的六个新包、去掉 core），用 `corona_gamepath.py bench|restore` 临时把启动器的 GamePath 指过去（用户原设置已还原）。日冕的 .lyi 是加密的，只能由它的启动器注入后启动，所以由用户点启动、打一局遭遇战：**EVA 中文、单位语音正常、日冕正常**。`watch_corona.py` 拿了测试台锁、记下日冕生成的配置（add-config 测试副本的 RA3_chinese_t_1.12 + set-search-path mods\corona），Steam 目录只多了别的会话跑原版 1.13 写的两个日志。用户看到的两次"原版加载界面、几秒后出问题"是 Steam 目录的原版 1.13（C&C Online / Tacitus，20:03 ntdll 崩溃），不是日冕、也不是测试副本，日冕启动器日志里只有一次被拒（游戏已在运行）和一次成功启动。
 - **已发 v1.2（12-07/08）**：补丁 `patches/20261207-2014`（基底 20261017-0012 与 20261013-1101；红警3 没有 core，旧玩家的 core 留着无害）= GitHub Release v1.2（92 个附件，latest，线上 manifest 与本地一致、抽查 sha256 一致）；完整包 `release/红警3中文配音MOD_v1.2_{完整版,原版,起义时刻}.zip`（用户自己换网盘）；高帧率插件换成 1.9.7-cnvoice，SAGE-smooth smooth-on-fix 已推到公开 fork（FPS_SOURCE = c2b3da2d7e546a7cea15fec40fc6de27a4787200）；README 加了致谢（RA3-VoicePacker 思路、SAGE-Unlocked、IndexTTS2）；B 站动态 https://t.bilibili.com/1279327266961096725 ，视频置顶评论（320645749168）下回复 rpid 326398635584（用户定：其他评论不逐条回）。帝国武士 P6 也随这次发了。更新说明草稿 `release/v1.2_更新说明草稿.md`、B 站草稿 `release/v1.2_B站动态草稿.txt`。下载量：已在线更新到 1.1.4 的原版约 540 MB（安装器复用 1.1.4 已下的过场补丁），更早的约 1.3 GB。新安装器已在 `work/cnvbench` 上静默装过一次（没有 core、六个组件在 EnglishAudio 前），启动到主菜单正常；自动导航在那份副本上没进战役（菜单默认展开在“对决”），对局内由用户的日冕实测覆盖。
 
-## 当前切片（最新）：GPT-SoVITS 电音 + IndexTTS2 断句（2026-12-11 总控转；两件都做到试听页，等用户亲耳听）
+## 当前切片（最新）：AI 那期视频整集旁白（2026-12-11 总控转用户决定）
+- **定了**：旁白声线 = GPT-SoVITS **v2ProPlus + 中文超级要塞参考**（试听页最右列，用户："这个质量可以作为成品了"）。**IndexTTS2 断句修复暂停**（不稳定、生成慢，下面那节只留作记录）。
+- **做法**：`tools/narr_episode.py`（gen / pick / page；稿子 RA3-CampaignLab `work/re/video/ai_episode_voiceover.md`，只取 `>` 旁白行，`【】` 行收一个镜头：镜头号 = 前面收过的 `【】` 数 + 1）。逐句 5 遍，Whisper（拼音字错率）+ 多余停顿 + UTMOS 自动挑，不合格的遍（字错率 >25%、时长离群）淘汰；成品 `work/narr/ai_episode/final/S<镜头>_<行>_<句>.wav` 和拼好的 `S<镜头>.wav`，`manifest.json` 带每遍分数，`review.html` 只列可疑句。外文专名/数字的念法在脚本 `NAMES`（AlphaStar→阿尔法斯塔、DeepMind→深度思维、Shinzo→新佐、Giles→吉尔斯，后者是项目术语），数字逐位念成中文；字幕仍用稿子原文。
+- **做完（12-11）**：稿子中途被总控压成第二版（43 句、镜头号用稿里的 #N），第一版 89 句的音频作废（留在 `takes_v1/`）。第二版 43 句 × 5 遍全部合格（字错率 ≤7%，没有胡言乱语/空音），成品 `work/narr/ai_episode/final/`：逐句 `S<镜头>_<行>_<句>.wav`（32 kHz 单声道）和每镜头拼好的 `S02.wav`…`S13.wav`、`S07a/S07b.wav`；`manifest.json` 带每遍分数；**待听页 `work/narr/ai_episode/review.html` 只列 4 句**：S03_02_02、S12_04_01（句中多一处停顿）、S07b_01_01（自然度分 2.39 偏低）、S12_01_01（阿尔法斯塔的念法）。专名念法在 `NAMES`，改了要对相关句重跑 gen（删对应 takes）+ pick。稿子再改就重跑 `gen`（按句编号续跑，**稿子改字后旧编号的遍会错配，先把 takes/ 里受影响的删掉**）。
+
+### 前一节：GPT-SoVITS 电音 + IndexTTS2 断句（已做完，用户已听）
 **电音（试听页 `work/qa/electric/index.html`）**
 - 6 kHz 占比和手写的谱指标（高频周期性、音高抖动、LTAS 峰度）都分不开 GSV 和真人，已放弃（旧脚本在 `work/qa/electric/old_tools/`，不进仓库）。**能用的旁证是 UTMOS**（`tools/electric_mos.py`，tarepan/SpeechMOS 的 utmos22_strong，权重缓存 `work/qa/electric/hub`，不进 git）：游戏单位语音本身只有 1.8 左右（带处理），所以只比同条件对照。
 - 控制变量（`tools/gsv_electric.py`，8 句电影台词 + 4 句旁白，每句 2 遍，干净英文真人参考 UTMOS 3.36、超级要塞原声 2.44）：v5dev 现用 2.16 / 2.30（电影/旁白）；v5dev 引导强度 cfg_rate 0 → 1.26、0.6 → 1.5（会崩）、1.8 → 2.16、2.5 → 2.19 / 1.94（没改善）；采样步数 64 → 2.14（没改善）；**v2ProPlus 2.85 / 3.35，中文参考 3.08**。所以电音的主因在 v5dev 这个模型本身（不是参考带的机械效果：干净人声参考照样低；也不是 fp16 / 步数 / 引导强度），换 v2ProPlus 同样参考下明显更干净。**代价**：v2ProPlus 在电影句上有几遍胡言乱语（10-21 重跑 D 组字错率均值 124%，挑最好一遍 5.6%），空音频率和 v5dev 一样 ~19%（英文参考所致），所以若换 v2ProPlus 要配中文参考 + 挑遍。要用户听页面确认：v5dev 那列是否就是电音、v2ProPlus 是否干净且还像那个声音。
@@ -19,7 +24,7 @@
 **IndexTTS2 断句（试听页 `work/qa/index_breaks/index.html`，`tools/index_breaks.py gen|score|page`）**
 - 原因定位：现用设置 35% 的遍数有超出标点的多余停顿（如「这就是强化学习」中间停 0.7 秒，一遍里出现 1.78 秒），**主因是参考音：三句原声中间拼了 0.25 秒空白，模型学去了"爱停"**；emo_alpha 0（只降到 20%）影响小。
 - 试了：参考间隔 0.14 / 0.06 秒 → 多余停顿 0，但长句逗号处常常不停（0.06 最明显）；自己按逗号分句合成（参考不变）→ 分句处出现 0.8~1 秒长停顿；**参考间隔 0.14 + 分句合成（mid_clause）停顿只在标点处、0.16~0.32 秒，字错率 1.3%，是目前的推荐候选**。耳朵没验，页面等用户听。
-- 下一步：用户听完选定后，旁白做法要写进 `tools/` 的正式流程；若选 v2ProPlus 要先解决英文参考开口就停（改中文参考，要有可用的中文参考配音）。
+- 结论（12-11 用户听完）：电音用 v2ProPlus + 中文参考；IndexTTS2 断句修复暂停（不稳定、慢）。
 
 ## 当前切片：A1 白盒占位配音（2026-11-29 总控交；GPT-SoVITS，不精修）+ 音羽样稿（11-28）
 - **A1 占位配音做完**：`tools/a1_placeholder.py`（prep / dub / pick 三步），台词取 CampaignLab origin/main 的 `docs/story/plans/a1.md` 全部 `说:` 行，22 句（沃斯 16，播报 1，黑尔 3，普雷斯顿 1，别列津 1；播报 1 句是原版事件 `Aeva_ReinfHavArriv` 不配）；21 句交付到 `work/campaign/zh/A1/CNV_A1_<编号>.wav` + manifest.json + README.txt（谁用哪个参考写在里面）。每句 4 遍、Whisper CER 全 0、没有空音频/开口就停（脚本遇到过短会换种子重出）。**电流声没有自动测，要人听**。另写了 `lines/campaign/a1.json`（占位台词表，让 `campaign_lines.py route A1 --version zh` 找得到：22 句、0 缺录音、5 句黑尔/普雷斯顿/别列津走旧 zh 录音通道）；注意它不是 `sync` 从 flow 脚本生成的，`sync a1` 会把它按 flow/a1.md 重写。
