@@ -20,7 +20,7 @@ OUT = os.path.join(ROOT, 'work', 'qa', 'electric', 'gen')
 CONDS = {'base': ('v5dev', {}), 'cfg0': ('v5dev', {'cfg_rate': 0.0}), 'cfg06': ('v5dev', {'cfg_rate': 0.6}),
          'st64': ('v5dev', {'sample_steps': 64}), 'cfg0_st64': ('v5dev', {'cfg_rate': 0.0, 'sample_steps': 64}),
          'v2pp': ('v2ProPlus', {}), 'cfg18': ('v5dev', {'cfg_rate': 1.8}), 'cfg25': ('v5dev', {'cfg_rate': 2.5}),
-         'v2pp_zh': ('v2ProPlus', {'_zh': 1})}
+         'v2pp_zh': ('v2ProPlus', {'_zh': 1}), 'v5_zh': ('v5dev', {'_zh': 1})}
 MOVIE_N, NARR_LINES, TAKES, RETRIES = 8, [1, 2, 6, 8], 2, 5
 
 

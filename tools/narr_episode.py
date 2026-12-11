@@ -165,6 +165,9 @@ def pick_all():
     json.dump(cache, open(cache_p, 'w'))
     for shot in dict.fromkeys(i['shot'] for i in items):
         parts, last = [], None
+        for k, it in enumerate([i for i in items if i['shot'] == shot and i['id'] in audio], 1):   # shot<NN>_<k>: k-th sentence of the shot
+            x, sr = audio[it['id']]
+            wavfile.write(os.path.join(fin, f'shot{shot}_{k}.wav'), sr, (np.clip(x, -1, 1) * 32767).astype(np.int16))
         for it in items:
             if it['shot'] != shot or it['id'] not in audio:
                 continue
@@ -174,7 +177,7 @@ def pick_all():
             parts.append(x.astype(np.float32))
             last = it['line']
         if parts:
-            wavfile.write(os.path.join(fin, f'S{shot}.wav'), sr, (np.clip(np.concatenate(parts), -1, 1) * 32767).astype(np.int16))
+            wavfile.write(os.path.join(fin, f'shot{shot}.wav'), sr, (np.clip(np.concatenate(parts), -1, 1) * 32767).astype(np.int16))
     json.dump(manifest, open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print(len(items), 'sentences,', sum(bool(m['flags']) for m in manifest), 'flagged,', sum(m['best'] is None for m in manifest), 'without a valid take')
 
@@ -202,6 +205,9 @@ def page():
             cells += f'<div class=mut>备选 字错 {t["cer"]:.0%}<audio controls preload=none src="{mp3(os.path.join(OUT, "takes", t["take"]), "alt_" + t["take"][:-4])}"></audio></div>'
         rows.append(f'<tr><td class=n>{m["id"]}</td><td class=zh>{html.escape(m["text"])}'
                     f'<div class=mut>念成：{html.escape(m["tts"])}</div></td><td>{cells}</td><td>{html.escape("；".join(real))}</td></tr>')
+    shots = list(dict.fromkeys(m['shot'] for m in man))
+    play = ''.join(f'<tr><td class=n>#{sh}</td><td class=zh>{html.escape("".join(m["text"] for m in man if m["shot"] == sh))}</td>'
+                   f'<td><audio controls preload=none src="{mp3(os.path.join(OUT, "final", f"shot{sh}.wav"), "shot" + sh)}"></audio></td></tr>' for sh in shots)
     doc = f'''<!doctype html><meta charset=utf-8><title>AI 那期旁白：待听的句子</title>
 <style>
 :root{{--bg:#15171b;--fg:#ddd;--mut:#999;--line:#333}}
@@ -211,8 +217,10 @@ table{{border-collapse:collapse;width:100%}}td,th{{padding:6px;border-bottom:1px
 .zh{{width:34%}}.mut{{color:var(--mut);font-size:12px}}.n{{color:var(--mut)}}audio{{width:230px;height:30px;display:block}}
 </style>
 <h1>AI 那期旁白：待听的句子（共 {len(man)} 句，其余 {len(man) - len(rows)} 句自动挑选，没有可疑点）</h1>
-<p>声线：GPT-SoVITS v2ProPlus + 中文超级要塞参考。每句 5 遍，按字错率、停顿、UTMOS 挑。成品在 work/narr/ai_episode/final/（镜头号 S 加稿子里的 #号，每个镜头一个拼好的 S01.wav，以及逐句的 S01_01_01.wav）。</p>
-<table><tr><th>编号</th><th>句子</th><th>试听</th><th>为什么列在这</th></tr>{"".join(rows)}</table>'''
+<p>声线：GPT-SoVITS v2ProPlus + 中文超级要塞参考。每句 5 遍，按字错率、停顿、UTMOS 挑。成品在 work/narr/ai_episode/final/（每镜头一个拼好的 shot02.wav，逐句 shot02_1.wav，k 是镜头内第几句；S02_01_01.wav 是按稿里行号的同一批文件）。</p>
+<h2>可疑句（{len(rows)}）</h2>
+<table><tr><th>编号</th><th>句子</th><th>试听</th><th>为什么列在这</th></tr>{"".join(rows)}</table>
+<h2>按镜头顺序连播</h2><table>{play}</table>'''
     open(os.path.join(OUT, 'review.html'), 'w', encoding='utf-8').write(doc)
     print(os.path.join(OUT, 'review.html'), len(rows), 'rows')
 

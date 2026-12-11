@@ -14,7 +14,7 @@ import gsv_electric as ge  # noqa: E402
 import narr_gigafort as ng  # noqa: E402
 W = os.path.join(ROOT, 'work', 'qa', 'electric')
 FF = ng.FFMPEG
-COLS = [('base', 'v5dev（现用）'), ('cfg18', 'v5dev 引导强度 1.8'), ('v2pp', 'v2ProPlus（英文参考）'), ('v2pp_zh', 'v2ProPlus（中文参考）')]
+COLS = [('base', 'v5dev（现用）'), ('cfg18', 'v5dev 引导强度 1.8'), ('v2pp', 'v2ProPlus（英文参考）'), ('v5_zh', 'v5dev（中文参考）'), ('v2pp_zh', 'v2ProPlus（中文参考）')]
 
 
 def mp3(src, dst):
@@ -56,8 +56,8 @@ table{{border-collapse:collapse;width:100%}}td,th{{padding:6px;border-bottom:1px
 </style>
 <h1>GPT-SoVITS 电音定位</h1>
 <p>每格两遍（同一句、不同随机种子）。请重点听：现用的 v5dev 那列有没有电音，v2ProPlus 两列是不是干净。「电影」行的参考是干净的英文真人原声，「旁白」行的参考是超级要塞原声（它自带机械处理）。<br>
-结论先说：引导强度调 0/0.6 会崩（UTMOS 掉到 1.3~1.6），调 1.8/2.5 或步数 64 没有改善；换 v2ProPlus 在同样的参考下 UTMOS 明显更高。UTMOS 是旁证，最终以耳朵为准。</p>
-<table>{stat}{"".join(rows)}</table>'''
+结论先说：引导强度调 0/0.6 会崩（UTMOS 掉到 1.3~1.6），调 1.8/2.5 或步数 64 没有改善；换 v2ProPlus 在同样的参考下 UTMOS 明显更高。「v5dev（中文参考）」只有旁白行（中文参考只有超级要塞的）。UTMOS 是旁证，最终以耳朵为准。</p>
+<table><tr><th>类型</th><th>句子</th><th>参考原声</th>{"".join(f"<th>{n}</th>" for _, n in COLS)}</tr>{stat}{"".join(rows)}</table>'''
     open(os.path.join(W, 'index.html'), 'w', encoding='utf-8').write(doc)
     print(os.path.join(W, 'index.html'))
 
