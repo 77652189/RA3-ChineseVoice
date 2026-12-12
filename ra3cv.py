@@ -782,8 +782,14 @@ def cmd_patch(args):
             # moving to the slot-free streams leaves the old retail-path clips (and the core) unused in a patched
             # install: the stream in the patch archive comes first and carries its own sample counts
             moved = json.load(open(os.path.join(ROOT, 'dist', g, 'build.json'), encoding='utf-8')).get('slotfree')
+            # a slot-free clip's file name carries its instance hash, so a redubbed line gets a new name; the old one
+            # only ever lived in an earlier patch (the installer removes it) and the new manifest no longer points at it
+            def unused(n):
+                n = n.lower()
+                return moved and (n.startswith('data\\audio\\cdata\\')
+                                  or (n.startswith('data\\additionalmaps\\mapmetadata_cnvoice_') and '\\cdata\\' in n))
             gone = [f'{arc}:{n}' for arc, names in shipped.items() for n in sorted(names - set(new[g].get(arc, {})))
-                    if not (moved and n.lower().startswith('data\\audio\\cdata\\'))]
+                    if not unused(n)]
             if gone:
                 sys.exit(f'{g}: {len(gone)} files shipped before (base {b}) are missing from dist (a patch cannot '
                          f'delete them), e.g. {gone[:3]}; make a new full release instead')

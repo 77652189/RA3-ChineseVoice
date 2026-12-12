@@ -51,7 +51,8 @@ def page(batch, assets):
     asr = pipeline('automatic-speech-recognition', model=base.MODEL, dtype=torch.float16, device='cuda:0')
     options, html_rows = {}, []
     for a in assets:
-        ref = audio_io.load_mono(os.path.join(REF[batch], a + '.wav'), 16000).astype(np.float32)
+        ref_dir = REF.get(batch, os.path.join(ROOT, 'original', batch))   # unit batches: the plain originals
+        ref = audio_io.load_mono(os.path.join(ref_dir, a + '.wav'), 16000).astype(np.float32)
         spread_o, swing_o, f0_o = prosody(ref)
         scored = []
         for p in sorted(glob.glob(os.path.join(ROOT, 'candidates', batch, a + '_*.wav'))):
@@ -68,7 +69,7 @@ def page(batch, assets):
         scored.sort()
         top = [t for _, t in scored[:3]]
         options[a] = dict(zip('ABC', top))
-        cells = [mp3(f'{a}_orig.mp3', os.path.join(REF[batch], a + '.wav')),
+        cells = [mp3(f'{a}_orig.mp3', os.path.join(ref_dir, a + '.wav')),
                  mp3(f'{a}_cur.mp3', os.path.join(ROOT, 'voices', batch, a + '.wav'))]
         cells += [mp3(f'{a}_{k}.mp3', os.path.join(ROOT, 'candidates', batch, t)) for k, t in options[a].items()]
         html_rows.append(f'<tr><td><b>{html.escape(rows[a]["zh"])}</b><div class=en>{html.escape(rows[a]["en"])} · {a}</div></td>'
