@@ -69,8 +69,9 @@ def page(batch, assets):
         scored.sort()
         top = [t for _, t in scored[:3]]
         options[a] = dict(zip('ABC', top))
+        cur = os.path.join(ROOT, 'voices', batch, a + '.wav')   # a line that was never dubbed plays the original
         cells = [mp3(f'{a}_orig.mp3', os.path.join(ref_dir, a + '.wav')),
-                 mp3(f'{a}_cur.mp3', os.path.join(ROOT, 'voices', batch, a + '.wav'))]
+                 mp3(f'{a}_cur.mp3', cur if os.path.exists(cur) else os.path.join(ref_dir, a + '.wav'))]
         cells += [mp3(f'{a}_{k}.mp3', os.path.join(ROOT, 'candidates', batch, t)) for k, t in options[a].items()]
         html_rows.append(f'<tr><td><b>{html.escape(rows[a]["zh"])}</b><div class=en>{html.escape(rows[a]["en"])} · {a}</div></td>'
                          + ''.join(f'<td><audio controls preload=none src="{c}"></audio></td>' for c in cells) + '</tr>')
