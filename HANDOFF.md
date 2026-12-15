@@ -2,6 +2,10 @@
 
 状态与路线以 `docs/phase2_scope.md` 为准。
 
+## v1.2.2（12-14，在线更新）
+- 波能坦克 `IUWaveF_VoiSelUndb` 原文 They rebel!，当初听写成 David Bell 留空没配，游戏里播英文；补译「他们造反了！」（同海啸坦克 IUTsuna_VoiSelUnda），10 条候选用户选 A（_7）。补丁 `patches/20261214-2303`（与 v1.2.1 比只有两游戏 empire 包和起义带 e 的 core 变了，解包核对只多这一句）= GitHub Release v1.2.2（latest，92 个附件，线上 manifest 与本地一致、ra3 empire 包 sha256 一致）。没进游戏实测。
+- 全部单位/EVA/指挥官里"听写乱码留空"的还有 12 句：10 句是武士、海啸、鬼王的吼叫（该留原声），新堀 JUShino_VoiSelWatc 像喘气，百合子 JUYurik_VoiAttSpef（听写 Who said who?）原文不明，有人报再查。
+
 ## v1.2.1（12-11，只发在线更新，不出完整包；用户定）
 - B 站评论区报的苏联战斗工程师 4 句：SelUnde 原文是 good lung（译「那可是我那片好肺啊！」）、MovCapc 原文是 For guy like me（「我这号人？小菜一碟。」）、MovWatb「我忘带肥皂了」开头一顿一顿像狗叫（原版是拖长的 I forgo-o-ot，模型模仿成断续短音；补了 emo_alpha 0.3 的 5 条，开头变成连续拖长音）、MovEf 改「行吧……行吧……」（emo_alpha 0.9）。用户在 `work/choose/` 四句都选 A。旧录音和旧候选在 `archive/comment_redub_20261211/`，配音命令 `work/logs/comment_redub_1211.sh`。「中弹」那条没改：10-16 已按 弹→蛋 重配过、打分读 dan，评论者可能是旧版。
 - 补丁 `patches/20261211-2312`（`--base 20261017-0012 20261013-1101 --version 1.2.1`）：与 v1.2 比只有两游戏的 soviet 补丁包和起义时刻带 s 的 core 变了；解包核对两游戏都只有这 4 句不同、解码与 voices/ 一致。1.2 玩家下载：原版约 35 MB（独立数据流整个苏联包换新），起义约 1.5 MB。
